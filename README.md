@@ -6,7 +6,7 @@
 npm i huama-qr
 ```
 
-<img src="https://raw.githubusercontent.com/luantaoliu/radial-qr-code/huama-qr-v1.0.0/examples/templates.png" alt="带中心 Logo 和文字的葵花码与标准方形码" width="696">
+<img src="https://raw.githubusercontent.com/luantaoliu/huama-qr/huama-qr-v1.0.0/examples/templates.png" alt="带中心 Logo 和文字的葵花码与标准方形码" width="696">
 
 ## 前端预览和下载
 
@@ -72,7 +72,7 @@ await writeFile('coffee.png', await getRawData(options, 'png'));
 
 以下三张图用同一个网址、Logo 和标题。依次是经典方形、渐变圆角、圆形装饰。
 
-<img src="https://raw.githubusercontent.com/luantaoliu/radial-qr-code/huama-qr-v1.0.0/examples/styling.png" alt="从左到右是经典方形、渐变圆角和圆形装饰" width="800">
+<img src="https://raw.githubusercontent.com/luantaoliu/huama-qr/huama-qr-v1.0.0/examples/styling.png" alt="从左到右是经典方形、渐变圆角和圆形装饰" width="800">
 
 | 效果 | 主要参数 |
 | --- | --- |
@@ -80,7 +80,7 @@ await writeFile('coffee.png', await getRawData(options, 'png'));
 | 渐变圆角 | `dotsOptions.type: 'rounded'` 和 `dotsOptions.gradient`。定位角用 `cornersSquareOptions`、`cornersDotOptions` 分别配置。 |
 | 圆形装饰 | `shape: 'circle'` 和 `dotsOptions.type: 'dots'`。图中的中心仍为标准方形码。 |
 
-完整参数和 Logo 在 [示例脚本](https://github.com/luantaoliu/radial-qr-code/blob/huama-qr-v1.0.0/examples/generate-templates.mjs) 中。在仓库根目录运行 `npm ci && npm run build && node examples/generate-templates.mjs`，会在 `qr-output/` 生成三套 SVG、PNG 和一张对比图。
+完整参数和 Logo 在 [示例脚本](https://github.com/luantaoliu/huama-qr/blob/huama-qr-v1.0.0/examples/generate-templates.mjs) 中。在仓库根目录运行 `npm ci && npm run build && node examples/generate-templates.mjs`，会在 `qr-output/` 生成三套 SVG、PNG 和一张对比图。
 
 ## 常用配置
 
@@ -94,7 +94,7 @@ await writeFile('coffee.png', await getRawData(options, 'png'));
 | 文字 | `title`、`description` 放在码下方，`textOptions` 可分别调字号、颜色和字体。 |
 | 标准码编码 | `qrOptions` 可指定版本 `typeNumber`、编码 `mode` 和纠错等级 `errorCorrectionLevel`。 |
 
-<img src="https://raw.githubusercontent.com/luantaoliu/radial-qr-code/huama-qr-v1.0.0/examples/styles.png" alt="经典放射线、圆点、方块和短划" width="988">
+<img src="https://raw.githubusercontent.com/luantaoliu/huama-qr/huama-qr-v1.0.0/examples/styles.png" alt="经典放射线、圆点、方块和短划" width="988">
 
 ### 葵花码右下角图标
 
@@ -104,13 +104,9 @@ await writeFile('coffee.png', await getRawData(options, 'png'));
 await qr.update({ template: 'sunflower', badge: true });
 ```
 
-<img src="https://raw.githubusercontent.com/luantaoliu/radial-qr-code/huama-qr-v1.0.0/examples/badges.png" alt="葵花码无图标、内置图标和自定义图标" width="750">
+<img src="https://raw.githubusercontent.com/luantaoliu/huama-qr/huama-qr-v1.0.0/examples/badges.png" alt="葵花码无图标、内置图标和自定义图标" width="750">
 
 网页优先用 SVG。需要 PNG 时，可以按展示宽度的 2 倍导出，例如 360px 展示用 720px PNG。葵花链接码需要支持该格式的扫码器。微信官方小程序码由微信接口签发。
-
-## 从旧包迁移
-
-原 `radial-qr-code@1.0.0` 仍可安装。迁移时安装 `huama-qr`，把前端导入改成 `huama-qr`，后端导入改成 `huama-qr/node`。二维码配置可以继续使用。
 
 ## 本地开发
 
