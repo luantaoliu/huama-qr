@@ -1,5 +1,5 @@
 import { checkColor, coordinate } from './svg-elements.js';
-import type { BackgroundOptions, CornerOptions } from './types.js';
+import type { BackgroundOptions, CornerOptions, RadialQrStyle } from './types.js';
 
 export interface Bounds {
   x: number;
@@ -68,6 +68,12 @@ function outline(x: number, y: number, size: number, type: CornerOptions['type']
     `V${y + r}Q${x} ${y} ${x + r} ${y}z`;
 }
 
+function crispEdges(type: RadialQrStyle | 'dot') {
+  return type === 'classic' || type === 'square' || type === 'blocks' || type === 'dashes'
+    ? ' shape-rendering="crispEdges"'
+    : '';
+}
+
 export function drawFinder(
   x: number, y: number, size: number, holeSize: number, coreSize: number,
   frame: CornerOptions | undefined, core: CornerOptions | undefined,
@@ -80,8 +86,9 @@ export function drawFinder(
     x: coreX, y: coreY, width: coreSize, height: coreSize,
   });
   const frameType = frame?.type ?? defaultType;
+  const coreType = core?.type ?? defaultType;
   const holeOffset = (size - holeSize) / 2;
   return framePaint.defs + corePaint.defs +
-    `<path fill="${framePaint.fill}" fill-rule="evenodd" d="${outline(x, y, size, frameType)}${outline(x + holeOffset, y + holeOffset, holeSize, frameType)}"/>` +
-    `<path fill="${corePaint.fill}" d="${outline(coreX, coreY, coreSize, core?.type ?? defaultType)}"/>`;
+    `<path fill="${framePaint.fill}" fill-rule="evenodd"${crispEdges(frameType)} d="${outline(x, y, size, frameType)}${outline(x + holeOffset, y + holeOffset, holeSize, frameType)}"/>` +
+    `<path fill="${corePaint.fill}"${crispEdges(coreType)} d="${outline(coreX, coreY, coreSize, coreType)}"/>`;
 }

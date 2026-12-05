@@ -1,130 +1,122 @@
 # Radial QR Code
 
-Generate sunflower and standard QR codes in the browser and Node.js. Choose module and finder styles, add gradients, logos and captions, and export SVG, PNG, JPEG or WebP.
-
-葵花码与标准二维码共用一套 TypeScript API，支持独立配置点阵、定位角、渐变、中心 Logo 和文字大小。右下角图标为葵花码专属。
-
-![Sunflower and square QR cards with a logo and captions](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/templates.png)
-
-## Install
+一个 npm 包，前端可以预览和下载，Node.js 后端可以生成文件或返回给接口。两个入口共用同一套 TypeScript 配置，支持标准方形码和放射状葵花码，导出 SVG、PNG、JPEG、WebP。
 
 ```sh
-npm install radial-qr-code
+npm i radial-qr-code
 ```
 
-## Browser
+<img src="https://raw.githubusercontent.com/luantaoliu/radial-qr-code/v1.0.0/examples/templates.png" alt="带中心 Logo 和文字的葵花码与标准方形码" width="696">
 
-```ts
+## 前端预览和下载
+
+适用于 Vue、React 或 Vite 项目。从 `radial-qr-code` 导入即可，无需 `node:fs` 或 `sharp`。
+
+准备容器和下载按钮：
+
+```html
+<div id="qr"></div>
+<button id="download" type="button">下载 PNG</button>
+```
+
+在页面挂载后执行：
+
+```js
 import RadialQrCode from 'radial-qr-code';
 
 const qr = new RadialQrCode({
+  template: 'sunflower',
+  data: 'https://example.com/coffee',
+  size: 360,
+  title: '山岚咖啡',
+  badge: true,
+});
+
+await qr.append(document.querySelector('#qr'));
+
+document.querySelector('#download').addEventListener('click', async () => {
+  await qr.download({ name: 'coffee', extension: 'png' });
+});
+```
+
+可用 `update(options)` 实时改配置，`getRawData(extension)` 返回 Blob，`toSvg()` 返回 SVG 字符串。默认用 SVG 预览，设 `type: 'canvas'` 可切换到 Canvas。自定义 SVG 可用 `applyExtension()`，用 `deleteExtension()` 移除。
+
+## Node.js 后端生成
+
+后端从 `radial-qr-code/node` 导入。SVG 可直接生成；如需 PNG、JPEG 或 WebP，先执行 `npm i sharp`。
+
+```js
+import { writeFile } from 'node:fs/promises';
+import { renderSvg, getRawData } from 'radial-qr-code/node';
+
+const options = {
   template: 'square',
   data: 'https://example.com/coffee',
-  width: 420,
-  height: 360,
-  margin: 12,
+  size: 720,
+  margin: 24,
   title: '山岚咖啡',
   description: '扫码查看菜单',
-  textOptions: { titleSize: 28, descriptionSize: 17 },
-  dotsOptions: { type: 'rounded', color: '#17382a' },
-  cornersSquareOptions: { type: 'rounded' },
-  cornersDotOptions: { type: 'dot' },
-});
+  textOptions: { titleSize: 52, descriptionSize: 32 },
+  dotsOptions: { type: 'rounded', color: '#17382a', roundSize: true },
+  cornersSquareOptions: { type: 'rounded', color: '#203967' },
+  cornersDotOptions: { type: 'dot', color: '#a0354c' },
+};
 
-await qr.append(document.querySelector('#preview')!);
-await qr.download({ name: 'coffee', extension: 'png' });
-```
-
-`append(container)` mounts the preview. Use `type: 'canvas'` for Canvas. `update(options)` merges partial options, `toSvg()` returns the SVG string, and `getRawData(extension)` returns a Blob. SVG is the default preview and export format.
-
-## Sunflower corner icon / 葵花码右下角图标
-
-```ts
-await qr.update({ template: 'sunflower', badge: false }); // 关闭，默认
-await qr.update({ template: 'sunflower', badge: true });  // 内置链接图标
-await qr.update({
-  template: 'sunflower',
-  badge: customBadgeDataUrl, // PNG、JPEG 或 WebP 的 base64 Data URL
-  badgeOptions: { size: 0.14 },
-});
-```
-
-![Sunflower codes without an icon, with the built-in link icon, and with a custom icon](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/badges.png)
-
-传 `template: 'square'` 时，TypeScript 会禁止 `badge` 和 `badgeOptions`。更新图标时，显式传 `template: 'sunflower'`。中心 Logo 在两种模板中都可用。
-
-## Styles and gradients
-
-![Rounded QR with a gradient, circular decoration, and an example with independently styled finders](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/styling.png)
-
-To use a gradient on the modules, background or either finder part, pass a `gradient` with a list of color stops. Use radians for a linear gradient's rotation.
-
-```ts
-await qr.update({
-  template: 'square',
-  shape: 'circle',
-  dotsOptions: {
-    type: 'classy-rounded',
-    gradient: {
-      type: 'linear',
-      rotation: Math.PI / 4,
-      colorStops: [
-        { offset: 0, color: '#163c2d' },
-        { offset: 1, color: '#263b73' },
-      ],
-    },
-  },
-});
-```
-
-| Option | Supported values |
-| --- | --- |
-| `template` | `sunflower` (default) or `square` (standard QR) |
-| `data` | HTTPS URL for sunflower. Non-empty text for standard QR. |
-| `size`, `width`, `height`, `margin` | Output dimensions and padding in pixels. The QR stays centered. Caption text adds height. |
-| `shape` | `square` (default) or `circle` (decoration around a standard QR) |
-| `dotsOptions.type` | `classic`, `dots`, `blocks`, `dashes`, `square`, `rounded`, `extra-rounded`, `classy`, `classy-rounded` |
-| `dotsOptions.roundSize` | Round standard QR modules to whole pixels when there is space |
-| `cornersSquareOptions`, `cornersDotOptions` | Independent `type`, `color`, and `gradient`. Use the module styles or `dot`. |
-| `dotsOptions`, `backgroundOptions` | CSS `color` or `gradient`. The background can be transparent. |
-| `qrOptions` | Standard QR only. Set `typeNumber` (0–40), `mode` (Numeric, Alphanumeric, Byte, Kanji), and `errorCorrectionLevel` (L, M, Q, H). |
-| `image`, `imageOptions` | Center Logo. Set `size` (or `imageSize`) up to 0.34 and `shape` to `circle` or `square`. For standard QR, set `margin` in pixels and `hideBackgroundDots`. |
-| `badge`, `badgeOptions.size` | Sunflower only. Use `true`, `false`, or a custom data URL. Maximum icon diameter is 112/600 of the code area. |
-| `title`, `description`, `textOptions` | Wrapped captions. Set `titleSize`, `descriptionSize`, `titleColor`, `descriptionColor`, and `fontFamily`. |
-
-![Original sunflower module styles: classic, dots, blocks and dashes](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/styles.png)
-
-Center logos accept PNG, JPEG or WebP data URLs and HTTPS image URLs. For the browser to embed an HTTPS logo in a download, its host must allow cross-origin requests. Use `imageOptions.crossOrigin` to control credentials and `imageOptions.saveAsBlob: false` to keep the original URL in SVG exports. Raster exports always embed the image first.
-
-For browser extensions, pass a function to `applyExtension((svg, options) => { ... })` to edit the generated SVG. The extension also applies to raster exports. Call `deleteExtension()` to remove it.
-
-## Node.js
-
-```ts
-import { writeFile } from 'node:fs/promises';
-import { getRawData, renderSvg } from 'radial-qr-code/node';
-
-const options = { template: 'square', data: 'https://example.com/coffee' } as const;
 await writeFile('coffee.svg', renderSvg(options));
-await writeFile('coffee.webp', await getRawData(options, 'webp'));
+await writeFile('coffee.png', await getRawData(options, 'png'));
 ```
 
-Install `sharp` for Node raster exports (`npm install sharp`, Node.js 20.9+). `getRawData(options, extension)` returns a Buffer and `renderPng(options)` is a PNG shortcut. For raster exports, pass the logo as a data URL. For Chinese captions, the renderer needs a CJK font such as Noto Sans CJK SC.
+`node:fs` 只负责写文件。接口可以直接返回 `renderSvg()` 得到的字符串，或 `getRawData()` 得到的 Buffer。后端导出位图时，中心 Logo 用 Data URL；渲染中文需要系统有中文字体。
 
-## Scanning
+## 三种样式怎么配
 
-标准码可用常见二维码扫描器。葵花链接码需要支持该格式的扫码器，微信官方小程序码由微信接口签发。上线前请用目标扫码器试扫实际尺寸和配色。
+以下三张图用同一个网址、Logo 和标题。依次是经典方形、渐变圆角、圆形装饰。
 
-Sunflower byte mode accepts up to 43 UTF-8 bytes. Longer URLs can use compact encoding when they fit the URL alphabet and available capacity. Oversized URLs throw `RangeError`.
+<img src="https://raw.githubusercontent.com/luantaoliu/radial-qr-code/v1.0.0/examples/styling.png" alt="从左到右是经典方形、渐变圆角和圆形装饰" width="800">
 
-## Development
+| 效果 | 主要参数 |
+| --- | --- |
+| 经典方形 | `dotsOptions.type: 'square'` |
+| 渐变圆角 | `dotsOptions.type: 'rounded'` 和 `dotsOptions.gradient`。定位角用 `cornersSquareOptions`、`cornersDotOptions` 分别配置。 |
+| 圆形装饰 | `shape: 'circle'` 和 `dotsOptions.type: 'dots'`。图中的中心仍为标准方形码。 |
+
+完整参数和 Logo 在 [示例脚本](https://github.com/luantaoliu/radial-qr-code/blob/v1.0.0/examples/generate-templates.mjs) 中。在仓库根目录运行 `npm ci && npm run build && node examples/generate-templates.mjs`，会在 `qr-output/` 生成三套 SVG、PNG 和一张对比图。
+
+## 常用配置
+
+| 用途 | 配置 |
+| --- | --- |
+| 模板和载荷 | `template: 'sunflower' \| 'square'`。葵花码默认启用，`data` 为 HTTPS 链接。方形码也可编码普通文字。 |
+| 尺寸与形状 | `size`、`width`、`height`、`margin`。标准码可用 `shape: 'circle'` 加圆形装饰。 |
+| 点阵 | `dotsOptions.type` 支持 `classic`、`dots`、`blocks`、`dashes`、`square`、`rounded`、`extra-rounded`、`classy`、`classy-rounded`。标准码可开启 `roundSize` 对齐像素。 |
+| 定位角与配色 | `cornersSquareOptions` 控制外框，`cornersDotOptions` 控制中心点。两者与 `dotsOptions`、`backgroundOptions` 都支持 `color` 或 `gradient`。渐变可选 `linear`、`radial`，设置 `colorStops`，线性旋转用弧度。 |
+| 中心 Logo | `image` 接受 PNG、JPEG、WebP Data URL 或支持跨域访问的 HTTPS 图片。`imageOptions` 可调尺寸、裁切形状、边距、遮点和嵌入方式。 |
+| 文字 | `title`、`description` 放在码下方，`textOptions` 可分别调字号、颜色和字体。 |
+| 标准码编码 | `qrOptions` 可指定版本 `typeNumber`、编码 `mode` 和纠错等级 `errorCorrectionLevel`。 |
+
+<img src="https://raw.githubusercontent.com/luantaoliu/radial-qr-code/v1.0.0/examples/styles.png" alt="经典放射线、圆点、方块和短划" width="988">
+
+### 葵花码右下角图标
+
+`badge: false` 默认关闭，`badge: true` 使用内置链接图标，也可传自己的图片 Data URL。用 `badgeOptions.size` 调整图标比例。更新时显式指定 `template: 'sunflower'`，方形码传入角标配置会触发 TypeScript 错误。
+
+```js
+await qr.update({ template: 'sunflower', badge: true });
+```
+
+<img src="https://raw.githubusercontent.com/luantaoliu/radial-qr-code/v1.0.0/examples/badges.png" alt="葵花码无图标、内置图标和自定义图标" width="750">
+
+网页优先用 SVG。需要 PNG 时，可以按展示宽度的 2 倍导出，例如 360px 展示用 720px PNG。葵花链接码需要支持该格式的扫码器。微信官方小程序码由微信接口签发。
+
+## 本地开发
 
 ```sh
 npm ci
+npm run build
 npm run typecheck
 npm test
 ```
 
-The API takes inspiration from the public [qr-code-styling documentation](https://github.com/kozakdenys/qr-code-styling). Standard QR encoding uses [node-qrcode](https://github.com/soldair/node-qrcode). The sunflower encoder comes from the Jiawei store-code renderer, with format references to [kuima-generator](https://github.com/AnglerS888/kuima-generator) and [Tencent's design notes](https://developer.cloud.tencent.com/article/1005027).
+API 参考 [qr-code-styling 文档](https://github.com/kozakdenys/qr-code-styling)。标准码编码使用 [node-qrcode](https://github.com/soldair/node-qrcode)。葵花码源自 Jiawei 门店码，并参考 [kuima-generator](https://github.com/AnglerS888/kuima-generator) 和[腾讯的设计说明](https://developer.cloud.tencent.com/article/1005027)。
 
 MIT

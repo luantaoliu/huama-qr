@@ -20,14 +20,31 @@ function modulePath(x: number, y: number) {
   return `M${x} ${y}h1v1h-1z`;
 }
 
-function drawStylizedModule(x: number, y: number, style: RadialQrStyle) {
-  if (style === 'dots') return circle(x + 0.5, y + 0.5, 0.45);
-  if (style === 'dashes') return `<rect x="${x + 0.04}" y="${y + 0.15}" width=".92" height=".7" rx=".31"/>`;
-  if (style === 'classy' || style === 'classy-rounded') {
-    const r = style === 'classy' ? 0.26 : 0.42;
-    return `<path d="M${x + r} ${y}h${1 - r}v${1 - r}q0 ${r} ${-r} ${r}h${r - 1}v${r - 1}q0 ${-r} ${r} ${-r}z"/>`;
-  }
-  return `<rect x="${x}" y="${y}" width="1" height="1" rx="${style === 'extra-rounded' ? 0.45 : 0.25}"/>`;
+function moduleOutline(
+  x: number, y: number, style: RadialQrStyle,
+  hasModule: (column: number, row: number) => boolean,
+) {
+  const radius = style === 'classy' ? 0.26 : style === 'rounded' ? 0.25 : 0.45;
+  const asymmetric = style === 'classy' || style === 'classy-rounded';
+  const north = hasModule(x, y - 1);
+  const east = hasModule(x + 1, y);
+  const south = hasModule(x, y + 1);
+  const west = hasModule(x - 1, y);
+  const topLeft = north || west ? 0 : radius;
+  const topRight = asymmetric || north || east ? 0 : radius;
+  const bottomRight = south || east ? 0 : radius;
+  const bottomLeft = asymmetric || south || west ? 0 : radius;
+  const right = x + 1;
+  const bottom = y + 1;
+
+  return `M${x + topLeft} ${y}H${right - topRight}` +
+    (topRight ? `Q${right} ${y} ${right} ${y + topRight}` : '') +
+    `V${bottom - bottomRight}` +
+    (bottomRight ? `Q${right} ${bottom} ${right - bottomRight} ${bottom}` : '') +
+    `H${x + bottomLeft}` +
+    (bottomLeft ? `Q${x} ${bottom} ${x} ${bottom - bottomLeft}` : '') +
+    `V${y + topLeft}` +
+    (topLeft ? `Q${x} ${y} ${x + topLeft} ${y}` : '') + 'z';
 }
 
 function drawCircleDecoration() {
@@ -49,7 +66,7 @@ export function drawSquare(
   style: RadialQrStyle,
   foreground: string,
   id: string,
-  outputSide: number,
+  output: { side: number; x: number; y: number },
   logo?: SquareLogo,
 ): string {
   const { data, qrOptions = {}, dotsOptions, cornersSquareOptions, cornersDotOptions } = options;
@@ -57,42 +74,62 @@ export function drawSquare(
   const circular = options.shape === 'circle';
   const viewport = circular ? CIRCULAR_SIZE : GRID_SIZE;
   const totalModules = modules.size + QUIET_ZONE * 2;
-  const pixelsPerCell = outputSide * (viewport / GRID_SIZE) / totalModules;
-  const cell = dotsOptions?.roundSize && pixelsPerCell >= 1
-    ? Math.floor(pixelsPerCell) / outputSide * GRID_SIZE
-    : viewport / totalModules;
-  const start = (GRID_SIZE - totalModules * cell) / 2;
+  const pixelsPerCell = output.side * (viewport / GRID_SIZE) / totalModules;
+  const snapToPixels = Boolean(dotsOptions?.roundSize && pixelsPerCell >= 1);
+  const cellPixels = snapToPixels ? Math.floor(pixelsPerCell) : pixelsPerCell;
+  const outputScale = output.side / GRID_SIZE;
+  const cell = cellPixels / outputScale;
+  const padding = (output.side - totalModules * cellPixels) / 2 + QUIET_ZONE * cellPixels;
+  const offsetX = snapToPixels ? (Math.round(output.x + padding) - output.x) / outputScale : padding / outputScale;
+  const offsetY = snapToPixels ? (Math.round(output.y + padding) - output.y) / outputScale : padding / outputScale;
   const center = modules.size / 2;
   const logoSize = logo ? coordinate(modules.size * logo.size) : 0;
-  const logoRadius = logoSize / 2 + (logo?.margin === undefined ? 0.45 : logo.margin / (cell / GRID_SIZE * outputSide));
+  const logoRadius = logoSize / 2 + (logo?.margin === undefined ? 0.45 : logo.margin / cellPixels);
   const customFinder = Boolean(cornersSquareOptions || cornersDotOptions);
   const solidModules = style === 'classic' || style === 'blocks' || style === 'square';
 
   const paint = resolvePaint(dotsOptions, foreground, `${id}-dots`, {
     x: 0, y: 0, width: modules.size, height: modules.size,
   });
+  function inFinder(x: number, y: number) {
+    return customFinder && ((y < 7 && (x < 7 || x >= modules.size - 7)) ||
+      (x < 7 && y >= modules.size - 7));
+  }
+
+  function underLogo(x: number, y: number) {
+    if (!logo) return false;
+    const dx = Math.max(0, Math.abs(x + 0.5 - center) - 0.5);
+    const dy = Math.max(0, Math.abs(y + 0.5 - center) - 0.5);
+    return (logo.shape === 'square' ? Math.max(dx, dy) : Math.hypot(dx, dy)) < logoRadius;
+  }
+
+  function hasModule(x: number, y: number) {
+    if (x < 0 || y < 0 || x >= modules.size || y >= modules.size || !modules.get(y, x) || inFinder(x, y)) {
+      return false;
+    }
+    return Boolean(modules.isReserved(y, x)) || logo?.hideBackgroundDots === false || !underLogo(x, y);
+  }
+
   let squares = '';
   let protectedDark = '';
+  let roundedModules = '';
   const shapes: string[] = [];
   for (let y = 0; y < modules.size; y++) {
     for (let x = 0; x < modules.size; x++) {
-      if (!modules.get(y, x)) continue;
-      if (customFinder && ((y < 7 && (x < 7 || x >= modules.size - 7)) ||
-          (x < 7 && y >= modules.size - 7))) continue;
+      if (!hasModule(x, y)) continue;
 
       const reserved = modules.isReserved(y, x);
-      if (logo) {
-        const dx = Math.max(0, Math.abs(x + 0.5 - center) - 0.5);
-        const dy = Math.max(0, Math.abs(y + 0.5 - center) - 0.5);
-        const covered = (logo.shape === 'square' ? Math.max(dx, dy) : Math.hypot(dx, dy)) < logoRadius;
-        if (covered && reserved) {
-          protectedDark += modulePath(x, y);
-          continue;
-        }
-        if (covered && logo.hideBackgroundDots !== false) continue;
+      if (reserved && underLogo(x, y)) {
+        protectedDark += modulePath(x, y);
+      } else if (reserved || solidModules) {
+        squares += modulePath(x, y);
+      } else if (style === 'dots') {
+        shapes.push(circle(x + 0.5, y + 0.5, 0.45));
+      } else if (style === 'dashes') {
+        shapes.push(`<rect x="${x + 0.04}" y="${y + 0.15}" width=".92" height=".7" rx=".31"/>`);
+      } else {
+        roundedModules += moduleOutline(x, y, style, hasModule);
       }
-      if (reserved || solidModules) squares += modulePath(x, y);
-      else shapes.push(drawStylizedModule(x, y, style));
     }
   }
 
@@ -106,9 +143,9 @@ export function drawSquare(
   const logoMarkup = logo
     ? drawImage(logo.image, center, center, logoSize, `${id}-logo`, logo.shape, logo.crossOrigin)
     : '';
-  const offset = start + QUIET_ZONE * cell;
   return (circular ? drawCircleDecoration() : '') +
-    `<g transform="translate(${offset} ${offset}) scale(${cell})" fill="${paint.fill}">` +
-    paint.defs + `<path d="${squares}" shape-rendering="crispEdges"/>` + shapes.join('') + finders + logoMarkup +
+    `<g transform="translate(${offsetX} ${offsetY}) scale(${cell})" fill="${paint.fill}">` +
+    paint.defs + `<path d="${squares}" shape-rendering="crispEdges"/>` +
+    (roundedModules ? `<path d="${roundedModules}"/>` : '') + shapes.join('') + finders + logoMarkup +
     (protectedDark ? `<path d="${protectedDark}" shape-rendering="crispEdges"/>` : '') + '</g>';
 }

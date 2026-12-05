@@ -1,6 +1,6 @@
 {
   "name": "radial-qr-code",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "description": "TypeScript generator for sunflower and square QR codes with logos and captions",
   "license": "MIT",
   "author": "luantao",

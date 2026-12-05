@@ -63,13 +63,14 @@ export function renderSvg(options: RadialQrOptions): string {
   checkColor(color);
   checkImage(image, true);
 
+  const origin = { x: (width - side) / 2, y: (height - side) / 2 };
   const needsId = image || options.backgroundOptions?.gradient || options.dotsOptions?.gradient ||
     options.cornersSquareOptions?.gradient || options.cornersDotOptions?.gradient ||
     (options.template !== 'square' && options.badge);
   const id = needsId ? `radial-qr-${++nextId}` : 'radial-qr';
   let symbol: string;
   if (options.template === 'square') {
-    symbol = drawSquare(options, type, color, id, side, image ? {
+    symbol = drawSquare(options, type, color, id, { side, ...origin }, image ? {
       image, size: logoSize, shape, margin: logoMargin, crossOrigin, hideBackgroundDots,
     } : undefined);
   } else {
@@ -95,6 +96,6 @@ export function renderSvg(options: RadialQrOptions): string {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${text.height}" viewBox="0 0 ${width} ${text.height}" role="img" aria-label="${label}">` +
     background.defs + `<rect width="${width}" height="${text.height}" fill="${background.fill}"/>` +
-    `<g transform="translate(${(width - side) / 2} ${(height - side) / 2}) scale(${side / GRID_SIZE})" fill="${color}" color="${color}">` +
+    `<g transform="translate(${origin.x} ${origin.y}) scale(${side / GRID_SIZE})" fill="${color}" color="${color}">` +
     symbol + '</g>' + text.markup + '</svg>';
 }

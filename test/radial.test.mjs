@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import jsQR from 'jsqr';
+import QRCode from 'qrcode';
 import sharp from 'sharp';
 import RadialQrCode, { renderSvg } from 'radial-qr-code';
 import { getRawData, renderPng } from 'radial-qr-code/node';
@@ -174,4 +175,33 @@ test('exports all formats and keeps a circular decoration outside the QR quiet z
   const { data: pixels, info } = await sharp(await renderPng(options)).ensureAlpha()
     .raw().toBuffer({ resolveWithObject: true });
   assert.equal(jsQR(new Uint8ClampedArray(pixels), info.width, info.height)?.data, data);
+});
+
+test('rounds the origin and keeps adjoining curved QR modules free of seams', async () => {
+  const width = 241;
+  const height = 200;
+  const margin = 5.5;
+  const { modules } = QRCode.create(data, { errorCorrectionLevel: 'M' });
+  const side = height - margin * 2;
+  const cell = Math.floor(side / (modules.size + 8));
+  const padding = (side - (modules.size + 8) * cell) / 2 + 4 * cell;
+  const left = Math.round((width - side) / 2 + padding);
+  const top = Math.round(margin + padding);
+  const darkGroup = Array.from({ length: modules.size - 1 }, (_, index) => index)
+    .flatMap((row) => Array.from({ length: modules.size - 1 }, (_, column) => [row, column]))
+    .find(([row, column]) => [[row, column], [row, column + 1], [row + 1, column], [row + 1, column + 1]]
+      .every(([row, column]) => modules.get(row, column) && !modules.isReserved(row, column)));
+  assert.ok(darkGroup);
+
+  const png = await renderPng({
+    data, width, height, margin, template: 'square', dotsOptions: { type: 'classy-rounded', roundSize: true },
+  });
+  const { data: pixels, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [row, column] = darkGroup;
+  for (const y of [top + (row + 1) * cell - 1, top + (row + 1) * cell]) {
+    for (const x of [left + (column + 1) * cell - 1, left + (column + 1) * cell]) {
+      const pixel = (y * info.width + x) * info.channels;
+      assert.deepEqual([...pixels.subarray(pixel, pixel + 3)], [0, 0, 0]);
+    }
+  }
 });
