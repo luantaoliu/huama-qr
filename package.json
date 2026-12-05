@@ -1,5 +1,5 @@
 {
-  "name": "radial-qr-code",
+  "name": "huama-qr",
   "version": "1.0.0",
   "description": "TypeScript generator for sunflower and square QR codes with logos and captions",
   "license": "MIT",

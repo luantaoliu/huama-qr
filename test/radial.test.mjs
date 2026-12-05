@@ -4,8 +4,8 @@ import test from 'node:test';
 import jsQR from 'jsqr';
 import QRCode from 'qrcode';
 import sharp from 'sharp';
-import RadialQrCode, { renderSvg } from 'radial-qr-code';
-import { getRawData, renderPng } from 'radial-qr-code/node';
+import RadialQrCode, { renderSvg } from 'huama-qr';
+import { getRawData, renderPng } from 'huama-qr/node';
 
 const data = 'https://example.com/coffee';
 const image = await sharp({

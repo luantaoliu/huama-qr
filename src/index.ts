@@ -97,7 +97,7 @@ export class RadialQrCode {
       throw new TypeError('Unsupported file extension.');
     }
     if (typeof document === 'undefined') {
-      throw new Error('For raster export on Node.js, import getRawData or renderPng from radial-qr-code/node.');
+      throw new Error('For raster export on Node.js, import getRawData or renderPng from huama-qr/node.');
     }
 
     const canvas = document.createElement('canvas');
@@ -105,7 +105,7 @@ export class RadialQrCode {
     return rasterBlob(canvas, extension);
   }
 
-  async download({ name = 'radial-qr', extension = 'svg' }: DownloadOptions = {}): Promise<void> {
+  async download({ name = 'huama-qr', extension = 'svg' }: DownloadOptions = {}): Promise<void> {
     if (typeof document === 'undefined') throw new Error('download requires a browser.');
     const file = await this.getRawData(extension);
     const url = URL.createObjectURL(file);

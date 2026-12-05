@@ -1,9 +1,9 @@
-// npm i radial-qr-code sharp
+// npm i huama-qr sharp
 // node generate-templates.mjs [output-directory]
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
-import { renderPng, renderSvg } from 'radial-qr-code/node';
+import { renderPng, renderSvg } from 'huama-qr/node';
 
 const logoSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120">
   <circle cx="60" cy="60" r="60" fill="#153e34"/>
