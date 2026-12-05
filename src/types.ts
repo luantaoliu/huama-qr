@@ -21,7 +21,7 @@ export interface ImageOptions {
 }
 
 export interface BadgeOptions {
-  /** Badge diameter as a fraction of the sunflower symbol. Maximum 112/600. */
+  /** Badge diameter as a fraction of the code area. Maximum 112/600. */
   size?: number;
 }
 
@@ -50,8 +50,8 @@ export interface RadialQrOptions {
   /** Center logo as a base64 PNG, JPEG or WebP data URL. */
   image?: string | null;
   imageOptions?: ImageOptions;
-  /** Optional corner badge as a base64 PNG, JPEG or WebP data URL. */
-  badge?: string | null;
+  /** Use true for the built-in link icon, a base64 image URL for a custom one, or false to hide it. */
+  badge?: boolean | string | null;
   badgeOptions?: BadgeOptions;
   /** Optional text centered below the code. */
   title?: string | null;

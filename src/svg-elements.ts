@@ -47,3 +47,18 @@ export function drawImage(
   return backdrop + `<defs><clipPath id="${clipId}">${imageOutline(x, y, size, shape)}</clipPath></defs>` +
     `<image href="${image}" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/>`;
 }
+
+export function drawBadge(
+  badge: true | string,
+  corner: number,
+  size: number,
+  background: string,
+  clipId: string,
+) {
+  if (typeof badge === 'string') return drawImage(badge, corner, corner, size, clipId);
+
+  return circle(corner, corner, size / 2) +
+    `<g transform="translate(${corner} ${corner}) scale(${size / 32})" fill="none" stroke="${background}" stroke-width="1.9" stroke-linecap="round">` +
+    '<path d="M-1.5-3 2.7-7.2a3.2 3.2 0 0 1 4.5 4.5L3.6.9a3.2 3.2 0 0 1-4.5 0M1.5 3l-4.2 4.2a3.2 3.2 0 0 1-4.5-4.5l3.6-3.6a3.2 3.2 0 0 1 4.5 0"/>' +
+    '</g>';
+}

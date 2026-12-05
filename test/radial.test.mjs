@@ -102,3 +102,27 @@ test('escapes captions, updates their sizes and restores a square image when rem
   assert.match(qr.toSvg(), /width="600" height="600"/);
   assert.doesNotMatch(qr.toSvg(), /<text |<image /);
 });
+
+test('switches between no badge, the built-in icon and a resizable custom badge', () => {
+  const qr = new RadialQrCode({ data, badge: false });
+  assert.doesNotMatch(qr.toSvg(), /<image |stroke-width="1.9"/);
+  qr.update({ badge: true, badgeOptions: { size: 0.12 } });
+  assert.match(qr.toSvg(), /cx="476" cy="476" r="36"/);
+  assert.match(qr.toSvg(), /stroke-width="1.9"/);
+  qr.update({ badge: imageUrl });
+  assert.match(qr.toSvg(), /<image href="data:image\/png;base64,[^"]+" x="440" y="440" width="72"/);
+  qr.update({ badge: false });
+  assert.doesNotMatch(qr.toSvg(), /<image |stroke-width="1.9"/);
+});
+
+test('decodes square QR codes with built-in or custom badges and captions', async () => {
+  for (const badge of [true, imageUrl]) {
+    const buffer = await renderPng({
+      template: 'square', data, badge, size: 420, title: '菜单', description: 'Scan to order',
+    });
+    const { data: pixels, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({
+      resolveWithObject: true,
+    });
+    assert.equal(jsQR(new Uint8ClampedArray(pixels), info.width, info.height)?.data, data);
+  }
+});

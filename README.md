@@ -43,6 +43,19 @@ await qr.download({ name: 'coffee', extension: 'png' });
 - `getRawData(extension?)` returns a `Promise<Blob>` for SVG or PNG. It defaults to SVG.
 - `download(options?)` downloads the export in the browser. It defaults to `radial-qr.svg`.
 
+## Corner icon / 右下角图标
+
+```ts
+qr.update({ badge: false });               // 关闭，默认
+qr.update({ badge: true });                // 使用内置链接图标
+qr.update({ badge: customBadgeDataUrl });  // 自定义 PNG、JPEG 或 WebP 图标
+qr.update({ badgeOptions: { size: 0.14 } }); // 徽标直径占码区宽度的 14%
+```
+
+![Sunflower and square templates with no badge, a built-in link icon, and a custom icon](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/badges.png)
+
+两种模板都可设置徽标。方形码会为徽标预留空间，保留二维码四周的扫码留白。
+
 ## Node.js
 
 ```ts
@@ -69,8 +82,8 @@ For PNG, install `sharp` separately with `npm install sharp`, then import `rende
 | `image` | Center logo as a base64 PNG, JPEG or WebP data URL | — |
 | `imageOptions.size` | Logo diameter or width as a fraction of the code area, up to 0.34 | `0.29` for sunflower, `0.23` for square |
 | `imageOptions.shape` | `circle` or `square` | `circle` |
-| `badge` | Sunflower corner badge as a base64 PNG, JPEG or WebP data URL | — |
-| `badgeOptions.size` | Badge diameter as a fraction of the sunflower code area, up to 112/600 | 112/600 |
+| `badge` | `true` for the built-in link icon, `false` to hide, or a base64 PNG, JPEG or WebP data URL | `false` |
+| `badgeOptions.size` | Badge diameter as a fraction of the code area, up to 112/600 | 112/600 |
 | `title`, `description` | Optional captions that wrap below the symbol | — |
 | `textOptions.titleSize`, `textOptions.descriptionSize` | Font sizes in pixels, up to 40% of `size` | 6.5% and 5% of `size` |
 | `textOptions.titleColor`, `textOptions.descriptionColor` | Hex caption colors | `#171717` and `#454545` |

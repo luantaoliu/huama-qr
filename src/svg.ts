@@ -1,6 +1,6 @@
 import { drawSquare } from './square.js';
 import { drawSunflower } from './sunflower.js';
-import { checkColor, coordinate, drawImage, GRID_CENTER, GRID_SIZE } from './svg-elements.js';
+import { checkColor, coordinate, drawBadge, drawImage, GRID_CENTER, GRID_SIZE } from './svg-elements.js';
 import { drawText } from './text.js';
 import type { RadialQrOptions } from './types.js';
 
@@ -44,15 +44,21 @@ export function renderSvg(options: RadialQrOptions): string {
   checkColor(color);
   checkColor(background);
   checkImage(image);
-  checkImage(badge);
+  if (typeof badge !== 'boolean') checkImage(badge);
 
   const clipPrefix = image || badge ? `radial-qr-${++nextId}` : '';
   const logoId = `${clipPrefix}-logo`;
-  const markup = template === 'square'
+  const marks = template === 'square'
     ? drawSquare(data, type, background, image ? { image, size: logoSize, shape, clipId: logoId } : undefined)
     : drawSunflower(data, type, background) +
-      (image ? drawImage(image, GRID_CENTER, GRID_CENTER, coordinate(GRID_SIZE * logoSize), logoId, shape) : '') +
-      (badge ? drawImage(badge, 476, 476, coordinate(GRID_SIZE * badgeSize), `${clipPrefix}-badge`) : '');
+      (image ? drawImage(image, GRID_CENTER, GRID_CENTER, coordinate(GRID_SIZE * logoSize), logoId, shape) : '');
+  const diameter = coordinate(GRID_SIZE * badgeSize);
+  const corner = template === 'square' ? GRID_SIZE - diameter / 2 - 12 : 476;
+  const squareInset = template === 'square' && badge ? diameter + 24 : 0;
+  const symbol = squareInset
+    ? `<g transform="translate(${squareInset / 2} 0) scale(${(GRID_SIZE - squareInset) / GRID_SIZE})">${marks}</g>`
+    : marks;
+  const badgeMarkup = badge ? drawBadge(badge, corner, diameter, background, `${clipPrefix}-badge`) : '';
   const text = drawText(size, options.title, options.description, options.textOptions);
   const scale = (size - margin * 2) / GRID_SIZE;
   const label = template === 'square' ? 'Square QR code' : 'Radial QR code';
@@ -60,5 +66,5 @@ export function renderSvg(options: RadialQrOptions): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${text.height}" viewBox="0 0 ${size} ${text.height}" role="img" aria-label="${label}">` +
     `<rect width="${size}" height="${text.height}" fill="${background}"/>` +
     `<g transform="translate(${margin} ${margin}) scale(${scale})" fill="${color}" color="${color}">` +
-    markup + '</g>' + text.markup + '</svg>';
+    symbol + badgeMarkup + '</g>' + text.markup + '</svg>';
 }
