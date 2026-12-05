@@ -15,6 +15,8 @@ export class RadialQrCode {
       dotsOptions: { ...options.dotsOptions },
       backgroundOptions: { ...options.backgroundOptions },
       imageOptions: { ...options.imageOptions },
+      badgeOptions: { ...options.badgeOptions },
+      textOptions: { ...options.textOptions },
     };
     this.svg = renderSvg(this.options);
   }
@@ -33,6 +35,8 @@ export class RadialQrCode {
       dotsOptions: { ...this.options.dotsOptions, ...options.dotsOptions },
       backgroundOptions: { ...this.options.backgroundOptions, ...options.backgroundOptions },
       imageOptions: { ...this.options.imageOptions, ...options.imageOptions },
+      badgeOptions: { ...this.options.badgeOptions, ...options.badgeOptions },
+      textOptions: { ...this.options.textOptions, ...options.textOptions },
     };
     const svg = renderSvg(next);
     this.options = next;

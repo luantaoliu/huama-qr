@@ -1,44 +1,81 @@
 {
   "name": "radial-qr-code",
-  "version": "0.1.0",
-  "description": "TypeScript generator for sunflower-style radial URL codes in browsers and Node.js",
+  "version": "0.2.0",
+  "description": "TypeScript generator for sunflower and square QR codes with logos and captions",
   "license": "MIT",
   "author": "luantao",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/luantaoliu/radial-qr-code.git"
   },
-  "keywords": ["qrcode", "radial", "sunflower", "wechat", "svg", "typescript"],
+  "keywords": [
+    "qrcode",
+    "radial",
+    "sunflower",
+    "wechat",
+    "svg",
+    "typescript"
+  ],
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./node": {
-      "import": { "types": "./dist/node.d.ts", "default": "./dist/node.js" },
-      "require": { "types": "./dist/node.d.cts", "default": "./dist/node.cjs" }
+      "import": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "require": {
+        "types": "./dist/node.d.cts",
+        "default": "./dist/node.cjs"
+      }
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "sideEffects": false,
-  "engines": { "node": ">=20" },
-  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test",
     "prepack": "npm run build"
   },
-  "peerDependencies": { "sharp": "^0.34.0" },
-  "peerDependenciesMeta": { "sharp": { "optional": true } },
+  "peerDependencies": {
+    "sharp": "^0.35.6"
+  },
+  "peerDependenciesMeta": {
+    "sharp": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "sharp": "^0.34.0",
+    "@types/qrcode": "^1.5.6",
+    "jsqr": "^1.4.0",
+    "sharp": "^0.35.6",
     "tsup": "^8.5.0",
     "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
   }
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import jsQR from 'jsqr';
 import sharp from 'sharp';
 import RadialQrCode, { renderSvg } from 'radial-qr-code';
 import { renderPng } from 'radial-qr-code/node';
@@ -59,4 +60,45 @@ test('rasterizes a square PNG with the requested dimensions and embedded logo', 
   assert.equal(info.height, 320);
   const center = (info.width * 160 + 160) * info.channels;
   assert.deepEqual([...pixels.subarray(center, center + 3)], [225, 100, 57]);
+});
+
+test('decodes a standard square code with a large logo and wrapped captions', async () => {
+  const data = 'https://example.com/product/' + 'coffee-and-tea-'.repeat(16);
+  const buffer = await renderPng({
+    template: 'square',
+    data,
+    size: 640,
+    title: '门店扫码点单',
+    description: 'See the menu & order your favorite drink. '.repeat(4),
+    textOptions: { titleSize: 48, descriptionSize: 26 },
+    image: imageUrl,
+    imageOptions: { size: 0.34, shape: 'square' },
+  });
+  const { data: pixels, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({
+    resolveWithObject: true,
+  });
+  assert.equal(info.width, 640);
+  assert.ok(info.height > 750);
+  const decoded = jsQR(new Uint8ClampedArray(pixels), info.width, info.height);
+  assert.equal(decoded?.data, data);
+});
+
+test('escapes captions, updates their sizes and restores a square image when removed', () => {
+  const qr = new RadialQrCode({
+    data, title: '<咖啡 & 茶>', description: 'First line\nSecond line',
+    textOptions: { titleSize: 50, descriptionSize: 34 },
+    image: imageUrl, imageOptions: { size: 0.2 },
+  });
+  const first = qr.toSvg();
+  assert.match(first, /&lt;咖啡 &amp; 茶&gt;/);
+  assert.match(first, /font-size="50"/);
+  assert.match(first, /font-size="34"/);
+  assert.match(first, /r="60"/);
+  assert.equal(first.match(/<tspan/g).length, 3);
+  qr.update({ template: 'square', textOptions: { descriptionSize: 25 } });
+  assert.match(qr.toSvg(), /font-size="50"/);
+  assert.match(qr.toSvg(), /font-size="25"/);
+  qr.update({ title: null, description: null, image: null });
+  assert.match(qr.toSvg(), /width="600" height="600"/);
+  assert.doesNotMatch(qr.toSvg(), /<text |<image /);
 });

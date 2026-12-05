@@ -1,10 +1,11 @@
-import { encodeRadialUrl, FINDER_RAYS } from './encode.js';
-import type { RadialQrOptions, RadialQrStyle } from './types.js';
+import { drawSquare } from './square.js';
+import { drawSunflower } from './sunflower.js';
+import { checkColor, coordinate, drawImage, GRID_CENTER, GRID_SIZE } from './svg-elements.js';
+import { drawText } from './text.js';
+import type { RadialQrOptions } from './types.js';
 
-const GRID_SIZE = 600;
-const CENTER = GRID_SIZE / 2;
-const CELL = GRID_SIZE / 54;
 const BASE64_IMAGE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+const MAX_BADGE_SIZE = 112 / GRID_SIZE;
 
 function checkImage(image?: string | null) {
   if (image != null && !BASE64_IMAGE.test(image)) {
@@ -12,78 +13,18 @@ function checkImage(image?: string | null) {
   }
 }
 
-function checkColor(color: string) {
-  if (!/^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(color)) {
-    throw new TypeError('Colors must use #RGB or #RRGGBB hex notation.');
-  }
-}
-
-function coordinate(value: number) {
-  return Number(value.toFixed(3));
-}
-
-function point(ray: number, step: number) {
-  const angle = ray * Math.PI / 36;
-  const radius = (step + 10.5) * CELL;
-  return [
-    coordinate(CENTER - Math.cos(angle) * radius),
-    coordinate(CENTER - Math.sin(angle) * radius),
-  ];
-}
-
-function circle(x: number, y: number, radius: number, fill?: string) {
-  return `<circle cx="${x}" cy="${y}" r="${radius}"${fill ? ` fill="${fill}"` : ''}/>`;
-}
-
-function drawRun(marks: string[], ray: number, start: number, end: number) {
-  const [x, y] = point(ray, start);
-  if (start === end) {
-    marks.push(circle(x, y, 5.42));
-    return;
-  }
-  const [endX, endY] = point(ray, end);
-  marks.push(`<path d="M${x} ${y}L${endX} ${endY}" stroke="currentColor" stroke-width="10.83" stroke-linecap="round"/>`);
-}
-
-function drawCells(cells: number[], ray: number, style: RadialQrStyle) {
-  const marks: string[] = [];
-  let runStart = -1;
-  for (let step = 0; step <= cells.length; step++) {
-    if (style === 'classic') {
-      if (cells[step] && runStart < 0) runStart = step;
-      if (!cells[step] && runStart >= 0) {
-        drawRun(marks, ray, runStart, step - 1);
-        runStart = -1;
-      }
-      continue;
-    }
-    if (!cells[step]) continue;
-
-    const [x, y] = point(ray, step);
-    if (style === 'dots') {
-      marks.push(circle(x, y, 4.65));
-    } else {
-      const radius = style === 'blocks' ? 0 : 3.25;
-      const height = style === 'blocks' ? 8.7 : 6.5;
-      marks.push(`<rect x="-4.35" y="${-height / 2}" width="8.7" height="${height}" rx="${radius}" transform="translate(${x} ${y}) rotate(${ray * 5})"/>`);
-    }
-  }
-  return marks.join('');
-}
-
-function drawImage(image: string, x: number, y: number, diameter: number, clipId: string) {
-  const radius = diameter / 2;
-  return `<defs><clipPath id="${clipId}">${circle(x, y, radius)}</clipPath></defs>` +
-    `<image href="${image}" x="${x - radius}" y="${y - radius}" width="${diameter}" height="${diameter}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/>`;
-}
-
 let nextId = 0;
 
 export function renderSvg(options: RadialQrOptions): string {
-  const { data, size = 600, margin = 0, image, badge } = options;
+  const { data, template = 'sunflower', size = 600, margin = 0, image, badge } = options;
   const { color = '#000000', type = 'classic' } = options.dotsOptions ?? {};
   const background = options.backgroundOptions?.color ?? '#ffffff';
-  const logoSize = options.imageOptions?.size ?? 0.29;
+  const { size: logoSize = template === 'square' ? 0.23 : 0.29, shape = 'circle' } = options.imageOptions ?? {};
+  const badgeSize = options.badgeOptions?.size ?? MAX_BADGE_SIZE;
+
+  if (template !== 'sunflower' && template !== 'square') {
+    throw new TypeError('Unknown QR template.');
+  }
   if (!Number.isInteger(size) || size < 1 || size > 4096) {
     throw new RangeError('size must be an integer from 1 to 4096 pixels.');
   }
@@ -93,29 +34,31 @@ export function renderSvg(options: RadialQrOptions): string {
   if (!Number.isFinite(logoSize) || logoSize <= 0 || logoSize > 0.34) {
     throw new RangeError('imageOptions.size must be greater than 0 and at most 0.34.');
   }
+  if (shape !== 'circle' && shape !== 'square') throw new TypeError('Unknown logo shape.');
+  if (!Number.isFinite(badgeSize) || badgeSize <= 0 || badgeSize > MAX_BADGE_SIZE) {
+    throw new RangeError('badgeOptions.size must be greater than 0 and at most 112/600.');
+  }
   if (!['classic', 'dots', 'blocks', 'dashes'].includes(type)) {
-    throw new TypeError('Unknown radial QR style.');
+    throw new TypeError('Unknown QR style.');
   }
   checkColor(color);
   checkColor(background);
   checkImage(image);
   checkImage(badge);
 
-  const rays = encodeRadialUrl(data);
-  const marks = rays.map((cells, ray) => drawCells(cells, ray, type)).join('');
-  const finders = FINDER_RAYS.map((ray) => {
-    const [x, y] = point(ray, 12);
-    return circle(x, y, 27.78) + circle(x, y, 18.89, background) + circle(x, y, 5.56);
-  }).join('');
   const clipPrefix = image || badge ? `radial-qr-${++nextId}` : '';
-  const logoMarkup = image
-    ? drawImage(image, CENTER, CENTER, coordinate(GRID_SIZE * logoSize), `${clipPrefix}-logo`)
-    : '';
-  const badgeMarkup = badge ? drawImage(badge, 476, 476, 112, `${clipPrefix}-badge`) : '';
+  const logoId = `${clipPrefix}-logo`;
+  const markup = template === 'square'
+    ? drawSquare(data, type, background, image ? { image, size: logoSize, shape, clipId: logoId } : undefined)
+    : drawSunflower(data, type, background) +
+      (image ? drawImage(image, GRID_CENTER, GRID_CENTER, coordinate(GRID_SIZE * logoSize), logoId, shape) : '') +
+      (badge ? drawImage(badge, 476, 476, coordinate(GRID_SIZE * badgeSize), `${clipPrefix}-badge`) : '');
+  const text = drawText(size, options.title, options.description, options.textOptions);
   const scale = (size - margin * 2) / GRID_SIZE;
+  const label = template === 'square' ? 'Square QR code' : 'Radial QR code';
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Radial QR code">` +
-    `<rect width="${size}" height="${size}" fill="${background}"/>` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${text.height}" viewBox="0 0 ${size} ${text.height}" role="img" aria-label="${label}">` +
+    `<rect width="${size}" height="${text.height}" fill="${background}"/>` +
     `<g transform="translate(${margin} ${margin}) scale(${scale})" fill="${color}" color="${color}">` +
-    marks + finders + logoMarkup + badgeMarkup + '</g></svg>';
+    markup + '</g>' + text.markup + '</svg>';
 }

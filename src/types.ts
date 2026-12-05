@@ -1,4 +1,6 @@
 export type RadialQrStyle = 'classic' | 'dots' | 'blocks' | 'dashes';
+export type QrTemplate = 'sunflower' | 'square';
+export type ImageShape = 'circle' | 'square';
 export type FileExtension = 'svg' | 'png';
 
 export interface DotsOptions {
@@ -13,14 +15,33 @@ export interface BackgroundOptions {
 }
 
 export interface ImageOptions {
-  /** Logo diameter as a fraction of the symbol. Defaults to 0.29, maximum 0.34. */
+  /** Logo diameter or width as a fraction of the code area. Maximum 0.34. */
+  size?: number;
+  shape?: ImageShape;
+}
+
+export interface BadgeOptions {
+  /** Badge diameter as a fraction of the sunflower symbol. Maximum 112/600. */
   size?: number;
 }
 
+export interface TextOptions {
+  /** Title font size in output pixels. */
+  titleSize?: number;
+  /** Description font size in output pixels. */
+  descriptionSize?: number;
+  titleColor?: string;
+  descriptionColor?: string;
+  /** SVG font family list. PNG export uses the renderer's installed fonts. */
+  fontFamily?: string;
+}
+
 export interface RadialQrOptions {
-  /** HTTPS URL. Text outside the compact URL alphabet uses UTF-8 byte mode. */
+  /** An HTTPS URL for sunflower codes, or non-empty text for square QR codes. */
   data: string;
-  /** Output width and height in pixels. Defaults to 600. */
+  /** Sunflower codes by default. Use 'square' for a standard QR code. */
+  template?: QrTemplate;
+  /** Width of the image and height of the code area in pixels. Defaults to 600. */
   size?: number;
   /** Padding in output pixels. Defaults to 0. */
   margin?: number;
@@ -31,6 +52,11 @@ export interface RadialQrOptions {
   imageOptions?: ImageOptions;
   /** Optional corner badge as a base64 PNG, JPEG or WebP data URL. */
   badge?: string | null;
+  badgeOptions?: BadgeOptions;
+  /** Optional text centered below the code. */
+  title?: string | null;
+  description?: string | null;
+  textOptions?: TextOptions;
 }
 
 export interface DownloadOptions {
