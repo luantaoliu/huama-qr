@@ -1,12 +1,10 @@
 # Radial QR Code
 
-Generate sunflower and standard square QR codes in browsers and Node.js, with TypeScript types, embedded logos and captions.
+Generate sunflower and standard QR codes in the browser and Node.js. Choose module and finder styles, add gradients, logos and captions, and export SVG, PNG, JPEG or WebP.
 
-支持放射状葵花链接码和标准方形二维码。可调二维码、中心 Logo、标题和说明的大小，导出 SVG 或 PNG。
+葵花码与标准二维码共用一套 TypeScript API，支持独立配置点阵、定位角、渐变、中心 Logo 和文字大小。右下角图标为葵花码专属。
 
-![Sunflower and square templates with logos and captions](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/templates.png)
-
-![Four radial QR styles, from left to right: Classic, Dots, Blocks, Dashes](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/styles.png)
+![Sunflower and square QR cards with a logo and captions](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/templates.png)
 
 ## Install
 
@@ -20,86 +18,104 @@ npm install radial-qr-code
 import RadialQrCode from 'radial-qr-code';
 
 const qr = new RadialQrCode({
-  template: 'square', // Use 'sunflower' for a radial URL code.
+  template: 'square',
   data: 'https://example.com/coffee',
-  size: 360,
+  width: 420,
+  height: 360,
+  margin: 12,
   title: '山岚咖啡',
   description: '扫码查看菜单',
   textOptions: { titleSize: 28, descriptionSize: 17 },
-  // image: logoDataUrl, // A base64 PNG, JPEG or WebP data URL.
-  // imageOptions: { size: 0.24, shape: 'circle' },
-  margin: 12,
-  dotsOptions: { type: 'classic', color: '#172b25' },
+  dotsOptions: { type: 'rounded', color: '#17382a' },
+  cornersSquareOptions: { type: 'rounded' },
+  cornersDotOptions: { type: 'dot' },
 });
 
-qr.append(document.querySelector('#preview')!);
-qr.update({ template: 'sunflower', dotsOptions: { type: 'dots' } });
+await qr.append(document.querySelector('#preview')!);
 await qr.download({ name: 'coffee', extension: 'png' });
 ```
 
-- `append(container)` displays the code. Calling it again moves the preview to the new container.
-- `update(options)` merges partial options and refreshes the preview. Set `image`, `badge`, `title` or `description` to `null` to remove it.
-- `toSvg()` returns an SVG string.
-- `getRawData(extension?)` returns a `Promise<Blob>` for SVG or PNG. It defaults to SVG.
-- `download(options?)` downloads the export in the browser. It defaults to `radial-qr.svg`.
+`append(container)` mounts the preview. Use `type: 'canvas'` for Canvas. `update(options)` merges partial options, `toSvg()` returns the SVG string, and `getRawData(extension)` returns a Blob. SVG is the default preview and export format.
 
-## Corner icon / 右下角图标
+## Sunflower corner icon / 葵花码右下角图标
 
 ```ts
-qr.update({ badge: false });               // 关闭，默认
-qr.update({ badge: true });                // 使用内置链接图标
-qr.update({ badge: customBadgeDataUrl });  // 自定义 PNG、JPEG 或 WebP 图标
-qr.update({ badgeOptions: { size: 0.14 } }); // 徽标直径占码区宽度的 14%
+await qr.update({ template: 'sunflower', badge: false }); // 关闭，默认
+await qr.update({ template: 'sunflower', badge: true });  // 内置链接图标
+await qr.update({
+  template: 'sunflower',
+  badge: customBadgeDataUrl, // PNG、JPEG 或 WebP 的 base64 Data URL
+  badgeOptions: { size: 0.14 },
+});
 ```
 
-![Sunflower and square templates with no badge, a built-in link icon, and a custom icon](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/badges.png)
+![Sunflower codes without an icon, with the built-in link icon, and with a custom icon](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/badges.png)
 
-两种模板都可设置徽标。方形码会为徽标预留空间，保留二维码四周的扫码留白。
+传 `template: 'square'` 时，TypeScript 会禁止 `badge` 和 `badgeOptions`。更新图标时，显式传 `template: 'sunflower'`。中心 Logo 在两种模板中都可用。
+
+## Styles and gradients
+
+![Rounded QR with a gradient, circular decoration, and an example with independently styled finders](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/styling.png)
+
+To use a gradient on the modules, background or either finder part, pass a `gradient` with a list of color stops. Use radians for a linear gradient's rotation.
+
+```ts
+await qr.update({
+  template: 'square',
+  shape: 'circle',
+  dotsOptions: {
+    type: 'classy-rounded',
+    gradient: {
+      type: 'linear',
+      rotation: Math.PI / 4,
+      colorStops: [
+        { offset: 0, color: '#163c2d' },
+        { offset: 1, color: '#263b73' },
+      ],
+    },
+  },
+});
+```
+
+| Option | Supported values |
+| --- | --- |
+| `template` | `sunflower` (default) or `square` (standard QR) |
+| `data` | HTTPS URL for sunflower. Non-empty text for standard QR. |
+| `size`, `width`, `height`, `margin` | Output dimensions and padding in pixels. The QR stays centered. Caption text adds height. |
+| `shape` | `square` (default) or `circle` (decoration around a standard QR) |
+| `dotsOptions.type` | `classic`, `dots`, `blocks`, `dashes`, `square`, `rounded`, `extra-rounded`, `classy`, `classy-rounded` |
+| `dotsOptions.roundSize` | Round standard QR modules to whole pixels when there is space |
+| `cornersSquareOptions`, `cornersDotOptions` | Independent `type`, `color`, and `gradient`. Use the module styles or `dot`. |
+| `dotsOptions`, `backgroundOptions` | CSS `color` or `gradient`. The background can be transparent. |
+| `qrOptions` | Standard QR only. Set `typeNumber` (0–40), `mode` (Numeric, Alphanumeric, Byte, Kanji), and `errorCorrectionLevel` (L, M, Q, H). |
+| `image`, `imageOptions` | Center Logo. Set `size` (or `imageSize`) up to 0.34 and `shape` to `circle` or `square`. For standard QR, set `margin` in pixels and `hideBackgroundDots`. |
+| `badge`, `badgeOptions.size` | Sunflower only. Use `true`, `false`, or a custom data URL. Maximum icon diameter is 112/600 of the code area. |
+| `title`, `description`, `textOptions` | Wrapped captions. Set `titleSize`, `descriptionSize`, `titleColor`, `descriptionColor`, and `fontFamily`. |
+
+![Original sunflower module styles: classic, dots, blocks and dashes](https://raw.githubusercontent.com/luantaoliu/radial-qr-code/main/examples/styles.png)
+
+Center logos accept PNG, JPEG or WebP data URLs and HTTPS image URLs. For the browser to embed an HTTPS logo in a download, its host must allow cross-origin requests. Use `imageOptions.crossOrigin` to control credentials and `imageOptions.saveAsBlob: false` to keep the original URL in SVG exports. Raster exports always embed the image first.
+
+For browser extensions, pass a function to `applyExtension((svg, options) => { ... })` to edit the generated SVG. The extension also applies to raster exports. Call `deleteExtension()` to remove it.
 
 ## Node.js
 
 ```ts
 import { writeFile } from 'node:fs/promises';
-import { renderSvg } from 'radial-qr-code/node';
+import { getRawData, renderSvg } from 'radial-qr-code/node';
 
-const options = { data: 'https://example.com/coffee' };
+const options = { template: 'square', data: 'https://example.com/coffee' } as const;
 await writeFile('coffee.svg', renderSvg(options));
+await writeFile('coffee.webp', await getRawData(options, 'webp'));
 ```
 
-For PNG, install `sharp` separately with `npm install sharp`, then import `renderPng` from `radial-qr-code/node`. It accepts the same options and returns a `Promise<Buffer>`. Node PNG output with `sharp` requires Node.js 20.9 or later. The browser entry also exports the pure `renderSvg` function.
+Install `sharp` for Node raster exports (`npm install sharp`, Node.js 20.9+). `getRawData(options, extension)` returns a Buffer and `renderPng(options)` is a PNG shortcut. For raster exports, pass the logo as a data URL. For Chinese captions, the renderer needs a CJK font such as Noto Sans CJK SC.
 
-## Options
+## Scanning
 
-| Option | Values | Default |
-| --- | --- | --- |
-| `template` | `sunflower` or `square` | `sunflower` |
-| `data` | HTTPS URL for sunflower, any non-empty text for square | Required |
-| `size` | Width and height of the code area in pixels, from 1 to 4096 | `600` |
-| `margin` | Padding in pixels, less than half of `size` | `0` |
-| `dotsOptions.type` | `classic`, `dots`, `blocks`, `dashes` | `classic` |
-| `dotsOptions.color` | Hex foreground color | `#000000` |
-| `backgroundOptions.color` | Hex background color | `#ffffff` |
-| `image` | Center logo as a base64 PNG, JPEG or WebP data URL | — |
-| `imageOptions.size` | Logo diameter or width as a fraction of the code area, up to 0.34 | `0.29` for sunflower, `0.23` for square |
-| `imageOptions.shape` | `circle` or `square` | `circle` |
-| `badge` | `true` for the built-in link icon, `false` to hide, or a base64 PNG, JPEG or WebP data URL | `false` |
-| `badgeOptions.size` | Badge diameter as a fraction of the code area, up to 112/600 | 112/600 |
-| `title`, `description` | Optional captions that wrap below the symbol | — |
-| `textOptions.titleSize`, `textOptions.descriptionSize` | Font sizes in pixels, up to 40% of `size` | 6.5% and 5% of `size` |
-| `textOptions.titleColor`, `textOptions.descriptionColor` | Hex caption colors | `#171717` and `#454545` |
-| `textOptions.fontFamily` | Font family list | Arial, Noto Sans CJK SC, Noto Sans SC, PingFang SC, sans-serif |
+标准码可用常见二维码扫描器。葵花链接码需要支持该格式的扫码器，微信官方小程序码由微信接口签发。上线前请用目标扫码器试扫实际尺寸和配色。
 
-Captions increase only the output height. The QR code area stays square. When exporting Chinese captions on a Linux server, install a CJK font such as Noto Sans CJK SC for the PNG renderer.
-
-TypeScript exports include `RadialQrOptions`, `QrTemplate`, `RadialQrStyle`, `TextOptions`, `ImageOptions`, `BadgeOptions` and `DownloadOptions`.
-
-## Scanning and capacity
-
-放射状码使用葵花链接码格式，需要支持该格式的扫码器。微信官方小程序码需由微信接口签发。建议使用高对比度的深色前景和浅色背景，并用目标扫码器试扫实际尺寸和配色。
-
-Square templates use the standard QR format via [node-qrcode](https://github.com/soldair/node-qrcode) and have a four-module quiet zone. With a logo, they use high error correction.
-
-Sunflower UTF-8 byte mode accepts up to 43 bytes. Longer HTTPS URLs can use compact encoding when their characters fit the URL alphabet and the encoded data fits. Oversized URLs throw `RangeError`. For best results, use a short URL and export at the default size or larger.
+Sunflower byte mode accepts up to 43 UTF-8 bytes. Longer URLs can use compact encoding when they fit the URL alphabet and available capacity. Oversized URLs throw `RangeError`.
 
 ## Development
 
@@ -109,6 +125,6 @@ npm run typecheck
 npm test
 ```
 
-The API is inspired by [qr-code-styling](https://github.com/kozakdenys/qr-code-styling). The radial encoder comes from the Jiawei store-code renderer, with protocol references to [kuima-generator](https://github.com/AnglerS888/kuima-generator) and [Tencent's design notes](https://developer.cloud.tencent.com/article/1005027).
+The API takes inspiration from the public [qr-code-styling documentation](https://github.com/kozakdenys/qr-code-styling). Standard QR encoding uses [node-qrcode](https://github.com/soldair/node-qrcode). The sunflower encoder comes from the Jiawei store-code renderer, with format references to [kuima-generator](https://github.com/AnglerS888/kuima-generator) and [Tencent's design notes](https://developer.cloud.tencent.com/article/1005027).
 
 MIT

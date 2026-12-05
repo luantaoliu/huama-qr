@@ -4,7 +4,7 @@ import test from 'node:test';
 import jsQR from 'jsqr';
 import sharp from 'sharp';
 import RadialQrCode, { renderSvg } from 'radial-qr-code';
-import { renderPng } from 'radial-qr-code/node';
+import { getRawData, renderPng } from 'radial-qr-code/node';
 
 const data = 'https://example.com/coffee';
 const image = await sharp({
@@ -106,23 +106,72 @@ test('escapes captions, updates their sizes and restores a square image when rem
 test('switches between no badge, the built-in icon and a resizable custom badge', () => {
   const qr = new RadialQrCode({ data, badge: false });
   assert.doesNotMatch(qr.toSvg(), /<image |stroke-width="1.9"/);
-  qr.update({ badge: true, badgeOptions: { size: 0.12 } });
+  qr.update({ template: 'sunflower', badge: true, badgeOptions: { size: 0.12 } });
   assert.match(qr.toSvg(), /cx="476" cy="476" r="36"/);
   assert.match(qr.toSvg(), /stroke-width="1.9"/);
-  qr.update({ badge: imageUrl });
+  qr.update({ template: 'sunflower', badge: imageUrl });
   assert.match(qr.toSvg(), /<image href="data:image\/png;base64,[^"]+" x="440" y="440" width="72"/);
-  qr.update({ badge: false });
+  qr.update({ template: 'sunflower', badge: false });
   assert.doesNotMatch(qr.toSvg(), /<image |stroke-width="1.9"/);
 });
 
-test('decodes square QR codes with built-in or custom badges and captions', async () => {
+test('square codes ignore corner badges and switching templates restores a sunflower badge', () => {
+  const squareOptions = { template: 'square', data, title: '菜单' };
+  const square = renderSvg(squareOptions);
   for (const badge of [true, imageUrl]) {
-    const buffer = await renderPng({
-      template: 'square', data, badge, size: 420, title: '菜单', description: 'Scan to order',
-    });
-    const { data: pixels, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({
-      resolveWithObject: true,
-    });
-    assert.equal(jsQR(new Uint8ClampedArray(pixels), info.width, info.height)?.data, data);
+    assert.equal(renderSvg({ ...squareOptions, badge }), square);
   }
+
+  const qr = new RadialQrCode({ data, badge: true });
+  assert.match(qr.toSvg(), /stroke-width="1.9"/);
+  qr.update({ template: 'square' });
+  assert.equal(qr.toSvg(), renderSvg({ template: 'square', data }));
+  qr.update({ template: 'sunflower' });
+  assert.match(qr.toSvg(), /stroke-width="1.9"/);
+});
+
+test('renders a rectangular gradient card with independent finder styles and standard QR settings', async () => {
+  const options = {
+    template: 'square', data: '1234567890', width: 480, height: 330, margin: 12,
+    title: 'Scan this code',
+    qrOptions: { mode: 'Numeric', typeNumber: 3, errorCorrectionLevel: 'Q' },
+    dotsOptions: {
+      type: 'rounded', roundSize: true,
+      gradient: { type: 'linear', rotation: Math.PI / 4, colorStops: [
+        { offset: 0, color: '#142d29' }, { offset: 1, color: '#152a56' },
+      ] },
+    },
+    cornersSquareOptions: { color: '#17382a', type: 'rounded' },
+    cornersDotOptions: { color: '#142533', type: 'dot' },
+    backgroundOptions: { gradient: { type: 'radial', colorStops: [
+      { offset: 0, color: '#ffffff' }, { offset: 1, color: '#edf1f3' },
+    ] } },
+  };
+  const svg = renderSvg(options);
+  assert.match(svg, /width="480"/);
+  assert.match(svg, /linearGradient/);
+  assert.match(svg, /radialGradient/);
+  assert.match(svg, /fill="#142533"/);
+
+  const { data: pixels, info } = await sharp(await renderPng(options)).ensureAlpha()
+    .raw().toBuffer({ resolveWithObject: true });
+  assert.equal(info.width, 480);
+  assert.ok(info.height > 330);
+  assert.equal(jsQR(new Uint8ClampedArray(pixels), info.width, info.height)?.data, options.data);
+  assert.throws(() => renderSvg({ ...options, data: 'not numeric' }), /Numeric/);
+  assert.doesNotThrow(() => renderSvg({
+    template: 'square', data: '漢字', qrOptions: { mode: 'Kanji' },
+  }));
+});
+
+test('exports all formats and keeps a circular decoration outside the QR quiet zone', async () => {
+  const options = { template: 'square', data, size: 420, shape: 'circle' };
+  assert.match(renderSvg(options), /<circle/);
+  for (const extension of ['png', 'jpeg', 'webp']) {
+    const file = await getRawData(options, extension);
+    assert.equal((await sharp(file).metadata()).format, extension);
+  }
+  const { data: pixels, info } = await sharp(await renderPng(options)).ensureAlpha()
+    .raw().toBuffer({ resolveWithObject: true });
+  assert.equal(jsQR(new Uint8ClampedArray(pixels), info.width, info.height)?.data, data);
 });

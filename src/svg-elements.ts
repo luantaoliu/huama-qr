@@ -8,8 +8,8 @@ export function coordinate(value: number) {
 }
 
 export function checkColor(color: string) {
-  if (!/^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(color)) {
-    throw new TypeError('Colors must use #RGB or #RRGGBB hex notation.');
+  if (!/^(?:#(?:[a-f\d]{3,4}|[a-f\d]{6}|[a-f\d]{8})|[a-z]+|(?:rgba?|hsla?)\([\d.,%+ /-]+\))$/i.test(color)) {
+    throw new TypeError('Expected a hex, named, RGB or HSL color.');
   }
 }
 
@@ -39,13 +39,11 @@ export function drawImage(
   size: number,
   clipId: string,
   shape: ImageShape = 'circle',
-  backing?: { color: string; padding: number },
+  crossOrigin?: 'anonymous' | 'use-credentials',
 ) {
-  const backdrop = backing
-    ? `<g fill="${backing.color}">${imageOutline(x, y, size + backing.padding * 2, shape)}</g>`
-    : '';
-  return backdrop + `<defs><clipPath id="${clipId}">${imageOutline(x, y, size, shape)}</clipPath></defs>` +
-    `<image href="${image}" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/>`;
+  const credentials = crossOrigin && image.startsWith('https:') ? ` crossorigin="${crossOrigin}"` : '';
+  return `<defs><clipPath id="${clipId}">${imageOutline(x, y, size, shape)}</clipPath></defs>` +
+    `<image href="${escapeXml(image)}"${credentials} x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/>`;
 }
 
 export function drawBadge(

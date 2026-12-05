@@ -48,11 +48,12 @@ function wrapText(value: string, capacity: number) {
 
 export function drawText(
   width: number,
+  codeHeight: number,
   title?: string | null,
   description?: string | null,
   options: TextOptions = {},
 ) {
-  if (!title?.trim() && !description?.trim()) return { markup: '', height: width };
+  if (!title?.trim() && !description?.trim()) return { markup: '', height: codeHeight };
 
   const {
     titleSize = width * 0.065,
@@ -66,7 +67,7 @@ export function drawText(
     { value: description, fontSize: descriptionSize, color: descriptionColor, weight: 400 },
   ];
   const markup: string[] = [];
-  let top = width + width * 0.025;
+  let top = codeHeight + width * 0.025;
   for (const { value, fontSize, color, weight } of sections) {
     if (!value?.trim()) continue;
     if (!Number.isFinite(fontSize) || fontSize <= 0 || fontSize > width * 0.4) {

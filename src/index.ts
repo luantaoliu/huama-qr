@@ -1,86 +1,108 @@
+import { embedLogo, paintCanvas, parseSvg, rasterBlob, svgBlob } from './browser.js';
 import { renderSvg } from './svg.js';
-import type { DownloadOptions, FileExtension, RadialQrOptions } from './types.js';
+import type {
+  CommonQrOptions, DownloadOptions, FileExtension, QrTemplate,
+  RadialQrOptions, RadialQrUpdate, SunflowerQrOptions,
+} from './types.js';
 
 export type * from './types.js';
 export { renderSvg } from './svg.js';
 
+export type SvgExtension = (svg: SVGSVGElement, options: Readonly<RadialQrOptions>) => void;
+
+type StoredOptions = CommonQrOptions & { template?: QrTemplate } &
+  Pick<SunflowerQrOptions, 'badge' | 'badgeOptions'>;
+
+function withTemplate(options: StoredOptions): RadialQrOptions {
+  const { template, badge, badgeOptions, ...common } = options;
+  return template === 'square' ? { ...common, template } : { ...common, template, badge, badgeOptions };
+}
+
+function mergeOptions(current: StoredOptions, update: RadialQrUpdate): StoredOptions {
+  const {
+    dotsOptions, cornersSquareOptions, cornersDotOptions, backgroundOptions,
+    qrOptions, imageOptions, badgeOptions, textOptions, ...values
+  } = update;
+  return {
+    ...current, ...values,
+    dotsOptions: { ...current.dotsOptions, ...dotsOptions },
+    cornersSquareOptions: cornersSquareOptions || current.cornersSquareOptions
+      ? { ...current.cornersSquareOptions, ...cornersSquareOptions }
+      : undefined,
+    cornersDotOptions: cornersDotOptions || current.cornersDotOptions
+      ? { ...current.cornersDotOptions, ...cornersDotOptions }
+      : undefined,
+    backgroundOptions: { ...current.backgroundOptions, ...backgroundOptions },
+    qrOptions: { ...current.qrOptions, ...qrOptions },
+    imageOptions: { ...current.imageOptions, ...imageOptions },
+    badgeOptions: { ...current.badgeOptions, ...badgeOptions },
+    textOptions: { ...current.textOptions, ...textOptions },
+  };
+}
+
 export class RadialQrCode {
-  private options: RadialQrOptions;
+  private options: StoredOptions;
   private svg: string;
-  private element?: SVGSVGElement;
+  private element?: SVGSVGElement | HTMLCanvasElement;
+  private extension?: SvgExtension;
 
   constructor(options: RadialQrOptions) {
-    this.options = {
-      ...options,
-      dotsOptions: { ...options.dotsOptions },
-      backgroundOptions: { ...options.backgroundOptions },
-      imageOptions: { ...options.imageOptions },
-      badgeOptions: { ...options.badgeOptions },
-      textOptions: { ...options.textOptions },
-    };
-    this.svg = renderSvg(this.options);
+    this.options = structuredClone(options);
+    this.svg = renderSvg(withTemplate(this.options));
   }
 
-  append(container: Element): void {
-    const element = this.createElement(container.ownerDocument);
+  append(container: Element): Promise<void> {
+    const { element, ready } = this.createPreview(container.ownerDocument);
     container.appendChild(element);
     this.element?.remove();
     this.element = element;
+    return ready;
   }
 
-  update(options: Partial<RadialQrOptions>): void {
-    const next = {
-      ...this.options,
-      ...options,
-      dotsOptions: { ...this.options.dotsOptions, ...options.dotsOptions },
-      backgroundOptions: { ...this.options.backgroundOptions, ...options.backgroundOptions },
-      imageOptions: { ...this.options.imageOptions, ...options.imageOptions },
-      badgeOptions: { ...this.options.badgeOptions, ...options.badgeOptions },
-      textOptions: { ...this.options.textOptions, ...options.textOptions },
-    };
-    const svg = renderSvg(next);
+  update(options: RadialQrUpdate): Promise<void> {
+    if ((options.badge !== undefined || options.badgeOptions !== undefined) && options.template !== 'sunflower') {
+      throw new TypeError('Set template to sunflower when updating a corner badge.');
+    }
+    const next = mergeOptions(this.options, structuredClone(options));
+    const svg = this.render(next, this.extension);
     this.options = next;
     this.svg = svg;
-
-    if (this.element) {
-      const element = this.createElement(this.element.ownerDocument);
-      this.element.replaceWith(element);
-      this.element = element;
-    }
+    return this.refreshPreview();
   }
 
   toSvg(): string {
     return this.svg;
   }
 
+  applyExtension(extension: SvgExtension): Promise<void> {
+    const svg = this.render(this.options, extension);
+    this.extension = extension;
+    this.svg = svg;
+    return this.refreshPreview();
+  }
+
+  deleteExtension(): Promise<void> {
+    const svg = this.render(this.options);
+    this.extension = undefined;
+    this.svg = svg;
+    return this.refreshPreview();
+  }
+
   async getRawData(extension: FileExtension = 'svg'): Promise<Blob> {
-    const svg = new Blob([this.svg], { type: 'image/svg+xml;charset=utf-8' });
-    if (extension === 'svg') return svg;
-    if (extension !== 'png') throw new TypeError('Unsupported file extension.');
+    if (extension === 'svg') {
+      const embed = typeof document !== 'undefined' && this.options.imageOptions?.saveAsBlob !== false;
+      return svgBlob(await this.exportSvg(embed));
+    }
+    if (extension !== 'png' && extension !== 'jpeg' && extension !== 'webp') {
+      throw new TypeError('Unsupported file extension.');
+    }
     if (typeof document === 'undefined') {
-      throw new Error('For Node.js PNG output, import renderPng from radial-qr-code/node.');
+      throw new Error('For raster export on Node.js, import getRawData or renderPng from radial-qr-code/node.');
     }
 
-    const url = URL.createObjectURL(svg);
-    try {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('2D canvas is unavailable.');
-      context.drawImage(image, 0, 0);
-      return await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((blob) => {
-          if (blob) resolve(blob);
-          else reject(new Error('Unable to export PNG.'));
-        }, 'image/png');
-      });
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    const canvas = document.createElement('canvas');
+    await paintCanvas(canvas, await this.exportSvg(true), extension === 'jpeg');
+    return rasterBlob(canvas, extension);
   }
 
   async download({ name = 'radial-qr', extension = 'svg' }: DownloadOptions = {}): Promise<void> {
@@ -94,10 +116,41 @@ export class RadialQrCode {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  private createElement(document: Document): SVGSVGElement {
-    const template = document.createElement('template');
-    template.innerHTML = this.svg;
-    return template.content.firstElementChild as SVGSVGElement;
+  private render(options: StoredOptions, extension?: SvgExtension): string {
+    const normalized = withTemplate(options);
+    const svg = renderSvg(normalized);
+    if (!extension) return svg;
+    const owner = this.element?.ownerDocument ?? globalThis.document;
+    if (!owner) throw new Error('SVG extensions require a browser document.');
+    const element = parseSvg(owner, svg);
+    extension(element, structuredClone(normalized));
+    return element.outerHTML;
+  }
+
+  private async exportSvg(embed: boolean): Promise<string> {
+    const { options, extension, svg } = this;
+    if (!embed || !options.image?.startsWith('https://')) return svg;
+    const image = await embedLogo(options.image, options.imageOptions?.crossOrigin);
+    return this.render({ ...options, image }, extension);
+  }
+
+  private createPreview(document: Document) {
+    if (this.options.type !== 'canvas') {
+      return { element: parseSvg(document, this.svg), ready: Promise.resolve() };
+    }
+    const element = document.createElement('canvas');
+    element.setAttribute('role', 'img');
+    element.setAttribute('aria-label', this.options.template === 'square' ? 'Square QR code' : 'Radial QR code');
+    const ready = this.exportSvg(true).then((svg) => paintCanvas(element, svg));
+    return { element, ready };
+  }
+
+  private refreshPreview(): Promise<void> {
+    if (!this.element) return Promise.resolve();
+    const { element, ready } = this.createPreview(this.element.ownerDocument);
+    this.element.replaceWith(element);
+    this.element = element;
+    return ready;
   }
 }
 
