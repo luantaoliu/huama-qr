@@ -7,7 +7,7 @@ const image = 'data:image/png;base64,AAAA';
 const options: HuamaQrOption[] = [
   { data, badge: true, dotOption: { type: 'classic' } },
   { template: 'sunflower', data, badgeOption: { size: 0.1 }, preset: 'gold' },
-  { template: 'square', data, qrOption: { tolerance: 'Q' }, dotOption: { type: 'rounded', snapPixels: true } },
+  { template: 'square', data, qrOption: { errorCorrectionLevel: 'Q' }, dotOption: { type: 'rounded', snapPixels: true } },
   { template: 'square', data, preset: 'matcha', cornerFrameOption: { type: 'extra-rounded' } },
   { template: 'halftone', data, halftoneOption: { image, shape: 'circle', opacity: 0.8 }, preset: 'ocean' },
 ];
@@ -40,7 +40,7 @@ renderSvg({ template: 'square', data, halftoneOption: { image } });
 // @ts-expect-error Sunflower codes do not accept halftoneOption.
 renderSvg({ data, halftoneOption: { image } });
 // @ts-expect-error Sunflower codes do not use the standard QR encoder.
-renderSvg({ data, qrOption: { density: 4 } });
+renderSvg({ data, qrOption: { version: 4 } });
 // @ts-expect-error Halftone codes do not accept a badge.
 renderSvg({ template: 'halftone', data, halftoneOption: { image }, badge: true });
 // @ts-expect-error Presets belong to one template.

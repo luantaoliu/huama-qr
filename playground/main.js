@@ -2660,24 +2660,24 @@ var MODES = {
   Byte: "byte",
   Kanji: "kanji"
 };
-function encodeSquare(data, option, defaultTolerance) {
+function encodeSquare(data, option, defaultLevel) {
   if (typeof data !== "string" || !data.trim()) {
     throw new TypeError("QR data must be non-empty text.");
   }
-  const { density = 0, mode, tolerance = defaultTolerance } = option;
-  if (!Number.isInteger(density) || density < 0 || density > 40) {
-    throw new RangeError("qrOption.density must be an integer from 0 to 40.");
+  const { version = 0, mode, errorCorrectionLevel = defaultLevel } = option;
+  if (!Number.isInteger(version) || version < 0 || version > 40) {
+    throw new RangeError("qrOption.version must be an integer from 0 to 40.");
   }
-  if (!["L", "M", "Q", "H"].includes(tolerance)) {
-    throw new TypeError("Unknown QR tolerance level.");
+  if (!["L", "M", "Q", "H"].includes(errorCorrectionLevel)) {
+    throw new TypeError("Unknown QR error correction level.");
   }
   if (mode !== void 0 && !Object.hasOwn(MODES, mode)) {
     throw new TypeError("Unknown QR encoding mode.");
   }
   const input = mode ? [{ data, mode: MODES[mode] }] : data;
   const encoded = import_qrcode.default.create(input, {
-    version: density || void 0,
-    errorCorrectionLevel: tolerance,
+    version: version || void 0,
+    errorCorrectionLevel,
     toSJISFunc: mode === "Kanji" ? import_to_sjis.default : void 0
   });
   if (mode && encoded.segments.some((segment) => segment.mode.id !== mode)) {
@@ -3634,10 +3634,11 @@ var state = {
   description: "Scan for menu",
   size: 360,
   level: "",
+  version: 0,
   logo: { image: null, shape: "circle", size: 0.24, borderWidth: 6, borderColor: "#ffffff" },
   square: { style: "square" },
   sunflower: { style: "classic", badge: "builtin", badgeImage: null },
-  halftone: { image: "", shape: "square", opacity: 1, brightness: 1.25, contrast: 1.15, version: 0 }
+  halftone: { image: "", shape: "square", opacity: 1, brightness: 1.25, contrast: 1.15 }
 };
 var lang = "en";
 var I18N = {
@@ -3657,10 +3658,10 @@ var I18N = {
     "field.data": "Data",
     "field.title": "Title",
     "field.desc": "Description",
-    "field.tolerance": "Tolerance",
+    "field.errorCorrectionLevel": "Error Correction",
     "field.dotShape": "Dot Shape",
     "field.opacity": "Opacity",
-    "field.density": "Density",
+    "field.version": "Version",
     "field.brightness": "Brightness",
     "field.contrast": "Contrast",
     "field.dots": "Dots",
@@ -3726,10 +3727,10 @@ var I18N = {
     "field.data": "\u626B\u7801\u5185\u5BB9",
     "field.title": "\u6807\u9898",
     "field.desc": "\u63CF\u8FF0",
-    "field.tolerance": "\u5BB9\u9519\u5EA6",
+    "field.errorCorrectionLevel": "\u5BB9\u9519\u7B49\u7EA7",
     "field.dotShape": "\u7F51\u70B9\u5F62\u72B6",
     "field.opacity": "\u5E95\u56FE\u6D53\u5EA6",
-    "field.density": "\u5BC6\u5EA6",
+    "field.version": "\u7248\u672C",
     "field.brightness": "\u4EAE\u5EA6",
     "field.contrast": "\u5BF9\u6BD4\u5EA6",
     "field.dots": "\u7801\u70B9",
@@ -3908,13 +3909,15 @@ function buildOption() {
     textOption: { ...text }
   };
   const level = state.level || void 0;
+  const version = state.version || void 0;
+  const qrOption = level || version ? { errorCorrectionLevel: level, version } : void 0;
   switch (state.template) {
     case "square":
       return {
         template: "square",
         ...common,
         dotOption: { ...dotPaint(), type: state.square.style, snapPixels: true },
-        qrOption: level ? { tolerance: level } : void 0
+        qrOption
       };
     case "sunflower": {
       const { badge, badgeImage, style } = state.sunflower;
@@ -3926,12 +3929,12 @@ function buildOption() {
       };
     }
     case "halftone": {
-      const { image, shape, opacity, brightness, contrast, version } = state.halftone;
+      const { image, shape, opacity, brightness, contrast } = state.halftone;
       return {
         template: "halftone",
         ...common,
         dotOption: dotPaint(),
-        qrOption: level || version ? { tolerance: level, density: version || void 0 } : void 0,
+        qrOption,
         halftoneOption: { image, shape, opacity, brightness, contrast }
       };
     }
@@ -4022,7 +4025,7 @@ var FORMATS2 = {
   deg: (value) => `${value}\xB0`,
   percent: (value) => `${Math.round(value * 100)}%`,
   fixed2: (value) => value.toFixed(2),
-  version: (value) => value ? lang === "en" ? `D${value}` : `\u5BC6\u5EA6 ${value}` : lang === "en" ? "Auto" : "\u81EA\u52A8"
+  version: (value) => value ? lang === "en" ? `V${value}` : `\u7248\u672C ${value}` : lang === "en" ? "Auto" : "\u81EA\u52A8"
 };
 var renderedTemplate = null;
 var renderedLang = null;

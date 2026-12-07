@@ -20,7 +20,7 @@ import HuamaQr, {
 // State: everything the form edits. `buildOption()` turns it into a typed option.
 // ---------------------------------------------------------------------------
 
-type Level = '' | NonNullable<QrEncodingOption['tolerance']>;
+type Level = '' | NonNullable<QrEncodingOption['errorCorrectionLevel']>;
 
 interface StyleState {
   margin: number;
@@ -41,10 +41,11 @@ interface State extends StyleState {
   description: string;
   size: number;
   level: Level;
+  version: number;
   logo: { image: string | null; shape: ImageShape; size: number; borderWidth: number; borderColor: string };
   square: { style: SquareDotStyle };
   sunflower: { style: SunflowerDotStyle; badge: 'none' | 'builtin' | 'custom'; badgeImage: string | null };
-  halftone: { image: string; shape: HalftoneDotShape; opacity: number; brightness: number; contrast: number; version: number };
+  halftone: { image: string; shape: HalftoneDotShape; opacity: number; brightness: number; contrast: number };
 }
 
 const defaultStyle = (): StyleState => ({
@@ -67,10 +68,11 @@ const state: State = {
   description: 'Scan for menu',
   size: 360,
   level: '',
+  version: 0,
   logo: { image: null, shape: 'circle', size: 0.24, borderWidth: 6, borderColor: '#ffffff' },
   square: { style: 'square' },
   sunflower: { style: 'classic', badge: 'builtin', badgeImage: null },
-  halftone: { image: '', shape: 'square', opacity: 1, brightness: 1.25, contrast: 1.15, version: 0 },
+  halftone: { image: '', shape: 'square', opacity: 1, brightness: 1.25, contrast: 1.15 },
 };
 
 type Lang = 'en' | 'zh';
@@ -83,8 +85,8 @@ const I18N: Record<Lang, Record<string, string>> = {
     'sec.dots': 'Dot Style', 'sec.colors': 'Colors', 'sec.finders': 'Finders',
     'sec.logo': 'Logo', 'sec.badge': 'Corner Badge', 'sec.layout': 'Size & Caption',
     'field.data': 'Data', 'field.title': 'Title', 'field.desc': 'Description',
-    'field.tolerance': 'Tolerance', 'field.dotShape': 'Dot Shape', 'field.opacity': 'Opacity',
-    'field.density': 'Density', 'field.brightness': 'Brightness', 'field.contrast': 'Contrast',
+    'field.errorCorrectionLevel': 'Error Correction', 'field.dotShape': 'Dot Shape', 'field.opacity': 'Opacity',
+    'field.version': 'Version', 'field.brightness': 'Brightness', 'field.contrast': 'Contrast',
     'field.dots': 'Dots', 'field.dotColor': 'Dot Color', 'field.start': 'Start', 'field.end': 'End',
     'field.gradType': 'Type', 'field.angle': 'Angle', 'field.bg': 'Background', 'field.bgColor': 'Background Color',
     'field.frameStyle': 'Frame', 'field.frameColor': 'Frame Color', 'field.centerStyle': 'Center',
@@ -106,8 +108,8 @@ const I18N: Record<Lang, Record<string, string>> = {
     'sec.dots': '点阵样式', 'sec.colors': '颜色', 'sec.finders': '定位角',
     'sec.logo': '中心 Logo', 'sec.badge': '右下角标', 'sec.layout': '尺寸与文字',
     'field.data': '扫码内容', 'field.title': '标题', 'field.desc': '描述',
-    'field.tolerance': '容错度', 'field.dotShape': '网点形状', 'field.opacity': '底图浓度',
-    'field.density': '密度', 'field.brightness': '亮度', 'field.contrast': '对比度',
+    'field.errorCorrectionLevel': '容错等级', 'field.dotShape': '网点形状', 'field.opacity': '底图浓度',
+    'field.version': '版本', 'field.brightness': '亮度', 'field.contrast': '对比度',
     'field.dots': '码点', 'field.dotColor': '码点颜色', 'field.start': '起始色', 'field.end': '结束色',
     'field.gradType': '渐变类型', 'field.angle': '角度', 'field.bg': '背景', 'field.bgColor': '背景颜色',
     'field.frameStyle': '外框样式', 'field.frameColor': '外框颜色', 'field.centerStyle': '中心样式',
@@ -265,6 +267,8 @@ function buildOption(): HuamaQrOption {
     textOption: { ...text },
   };
   const level = state.level || undefined;
+  const version = state.version || undefined;
+  const qrOption = level || version ? { errorCorrectionLevel: level, version } : undefined;
 
   switch (state.template) {
     case 'square':
@@ -272,7 +276,7 @@ function buildOption(): HuamaQrOption {
         template: 'square',
         ...common,
         dotOption: { ...dotPaint(), type: state.square.style, snapPixels: true },
-        qrOption: level ? { tolerance: level } : undefined,
+        qrOption,
       };
     case 'sunflower': {
       const { badge, badgeImage, style } = state.sunflower;
@@ -284,12 +288,12 @@ function buildOption(): HuamaQrOption {
       };
     }
     case 'halftone': {
-      const { image, shape, opacity, brightness, contrast, version } = state.halftone;
+      const { image, shape, opacity, brightness, contrast } = state.halftone;
       return {
         template: 'halftone',
         ...common,
         dotOption: dotPaint(),
-        qrOption: level || version ? { tolerance: level, density: version || undefined } : undefined,
+        qrOption,
         halftoneOption: { image, shape, opacity, brightness, contrast },
       };
     }
@@ -393,7 +397,7 @@ const FORMATS: Record<string, (value: number) => string> = {
   deg: (value) => `${value}°`,
   percent: (value) => `${Math.round(value * 100)}%`,
   fixed2: (value) => value.toFixed(2),
-  version: (value) => (value ? (lang === 'en' ? `D${value}` : `密度 ${value}`) : (lang === 'en' ? 'Auto' : '自动')),
+  version: (value) => (value ? (lang === 'en' ? `V${value}` : `版本 ${value}`) : (lang === 'en' ? 'Auto' : '自动')),
 };
 
 let renderedTemplate: QrTemplate | null = null;

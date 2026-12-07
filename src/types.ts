@@ -86,11 +86,11 @@ export interface HalftoneOption {
 
 /** Standard QR encoding (square and halftone templates). */
 export interface QrEncodingOption {
-  /** QR grid density (version 1 to 40). Zero or undefined selects the smallest that fits. */
-  density?: number;
+  /** QR version from 1 to 40. Zero or undefined selects the smallest that fits. */
+  version?: number;
   mode?: 'Numeric' | 'Alphanumeric' | 'Byte' | 'Kanji';
-  /** Damage/logo tolerance level. Defaults to H for halftone codes and codes with a logo, otherwise M. */
-  tolerance?: 'L' | 'M' | 'Q' | 'H';
+  /** Error correction level. Defaults to H for halftone codes and codes with a logo, otherwise M. */
+  errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
 }
 
 export interface LogoOption {
@@ -141,7 +141,7 @@ export interface BaseQrOption {
   margin?: number;
   /** Browser preview element. Defaults to svg. */
   type?: 'svg' | 'canvas';
-  /** Defaults to white. Use `transparent` for a transparent PNG/SVG. */
+  /** Defaults to transparent. Pass a color (e.g. `#ffffff`) for a solid or rounded card background. */
   backgroundOption?: BackgroundOption;
   /** Colour (or gradient) of the data dots. Each template adds its own dot settings. */
   dotOption?: PaintOption;

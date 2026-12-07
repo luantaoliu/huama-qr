@@ -14,26 +14,26 @@ const MODES = {
 export function encodeSquare(
   data: string,
   option: QrEncodingOption,
-  defaultTolerance: NonNullable<QrEncodingOption['tolerance']>,
+  defaultLevel: NonNullable<QrEncodingOption['errorCorrectionLevel']>,
 ) {
   if (typeof data !== 'string' || !data.trim()) {
     throw new TypeError('QR data must be non-empty text.');
   }
 
-  const { density = 0, mode, tolerance = defaultTolerance } = option;
-  if (!Number.isInteger(density) || density < 0 || density > 40) {
-    throw new RangeError('qrOption.density must be an integer from 0 to 40.');
+  const { version = 0, mode, errorCorrectionLevel = defaultLevel } = option;
+  if (!Number.isInteger(version) || version < 0 || version > 40) {
+    throw new RangeError('qrOption.version must be an integer from 0 to 40.');
   }
-  if (!['L', 'M', 'Q', 'H'].includes(tolerance)) {
-    throw new TypeError('Unknown QR tolerance level.');
+  if (!['L', 'M', 'Q', 'H'].includes(errorCorrectionLevel)) {
+    throw new TypeError('Unknown QR error correction level.');
   }
   if (mode !== undefined && !Object.hasOwn(MODES, mode)) {
     throw new TypeError('Unknown QR encoding mode.');
   }
   const input = mode ? [{ data, mode: MODES[mode] } as QRCodeSegment] : data;
   const encoded = QRCode.create(input, {
-    version: density || undefined,
-    errorCorrectionLevel: tolerance,
+    version: version || undefined,
+    errorCorrectionLevel,
     toSJISFunc: mode === 'Kanji' ? toShiftJis : undefined,
   });
   if (mode && encoded.segments.some((segment) => segment.mode.id !== mode)) {

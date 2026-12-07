@@ -173,7 +173,7 @@ test('renders a rectangular gradient card with independent finder styles and sta
   const options = {
     template: 'square', data: '1234567890', width: 480, height: 330, margin: 12,
     title: 'Scan this code',
-    qrOption: { mode: 'Numeric', density: 3, tolerance: 'Q' },
+    qrOption: { mode: 'Numeric', version: 3, errorCorrectionLevel: 'Q' },
     dotOption: {
       type: 'rounded', snapPixels: true,
       gradient: { type: 'linear', rotation: Math.PI / 4, colorStops: [

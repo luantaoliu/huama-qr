@@ -82,7 +82,7 @@ const qr = new HuamaQr({
     contrast: 1.15,    // 抖动前的对比度，默认 1.15
   },
   dotOption: { color: '#1e293b' },          // 所有网点的颜色或渐变
-  qrOption: { density: 8 },                 // 密度越大，网点越细
+  qrOption: { version: 8 },                 // 版本越高，网点越细
 });
 await qr.append(document.querySelector('#qr'));
 ```
@@ -91,7 +91,7 @@ await qr.append(document.querySelector('#qr'));
   <img src="./examples/halftone.png" alt="方点、圆点和透明背景的图片码" width="750" />
 </p>
 
-图片需要先解码：浏览器里等 `append()` / `update()` / `setOption()` 完成后再调用 `toSvg()`，导出方法会自动等待。图片码默认使用最高容错度 H。浅色图片更容易扫，可以调低 `opacity` 或调高 `brightness`。
+图片需要先解码：浏览器里等 `append()` / `update()` / `setOption()` 完成后再调用 `toSvg()`，导出方法会自动等待。图片码默认使用最高容错等级 H。浅色图片更容易扫，可以调低 `opacity` 或调高 `brightness`。
 
 ## Node.js 后端生成
 
@@ -99,7 +99,7 @@ await qr.append(document.querySelector('#qr'));
 
 ```js
 import { writeFile } from 'node:fs/promises';
-import { getRawData, renderPng, renderSvg } from 'huama-qr/node';
+import { renderPng, renderSvg } from 'huama-qr/node';
 
 const options = {
   template: 'square',
@@ -143,7 +143,7 @@ await writeFile('coffee.png', await renderPng(options));
 | 颜色       | `dotOption`、定位角和 `backgroundOption` 都支持 `color` 或 `gradient`（`linear` / `radial`，`colorStops`，线性旋转用弧度）。                                                                                                                                                                |
 | 中心 Logo  | `image` 接受 PNG、JPEG、WebP Data URL 或支持跨域的 HTTPS 图片。`logoOption` 可调 `size`、`shape`（`circle` / `square` / `rounded`）、外圈 `borderWidth` / `borderColor`（默认白色外圈，设 `0` 关闭）、`margin`、`hideBackgroundDots` 和 `embed`。                                           |
 | 文字       | `title`、`description` 放在码下方，`textOption` 可调字号、颜色、字体、上间距（`marginTop`，可为负）和标题描述间距（`gap`）。                                                                                                                                                                |
-| 标准码编码 | 标准码和图片码可用 `qrOption` 指定网格密度 `density`（`1`–`40`，`0` 自动）、编码 `mode` 和容错度 `tolerance`（`'L' \| 'M' \| 'Q' \| 'H'`）。`wifiPayload()`、`vcardPayload()`、`telPayload()`、`smsPayload()`、`mailtoPayload()` 可生成对应内容。                                          |
+| 标准码编码 | 标准码和图片码可用 `qrOption` 指定 `version`（`1`–`40`，`0` 自动）、编码 `mode` 和 `errorCorrectionLevel`（`'L' \| 'M' \| 'Q' \| 'H'`）。`wifiPayload()`、`vcardPayload()`、`telPayload()`、`smsPayload()`、`mailtoPayload()` 可生成对应内容。                                          |
 
 <p align="center">
   <img src="./examples/styles.png" alt="葵花码的放射线、圆点、方格和短划样式" width="988" />

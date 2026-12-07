@@ -82,7 +82,7 @@ const qr = new HuamaQr({
     contrast: 1.15,    // Pre-dither contrast (default 1.15)
   },
   dotOption: { color: '#1e293b' },
-  qrOption: { density: 8 }, // Higher density = finer halftone screen
+  qrOption: { version: 8 }, // Higher version = finer halftone screen
 });
 
 await qr.append(document.querySelector('#qr')!);
@@ -92,7 +92,7 @@ await qr.append(document.querySelector('#qr')!);
   <img src="./examples/halftone.png" alt="Square-dot, circle-dot, and transparent halftone QR codes" width="750" />
 </p>
 
-> Pictures decode asynchronously: await `append()`, `update()`, or `setOption()` before calling `toSvg()` (export methods wait automatically). Halftone codes default to tolerance `'H'`. Lighter pictures scan more easily — try lowering `opacity` or raising `brightness`.
+> Pictures decode asynchronously: await `append()`, `update()`, or `setOption()` before calling `toSvg()` (export methods wait automatically). Halftone codes default to `errorCorrectionLevel: 'H'`. Lighter pictures scan more easily — try lowering `opacity` or raising `brightness`.
 
 ## Node.js Backend Generation
 
@@ -144,7 +144,7 @@ Backgrounds are **transparent by default** (`backgroundOption.color: 'transparen
 | Paint | `dotOption`, finder options, and `backgroundOption` all support solid `color` or `gradient` (`linear` / `radial` with `colorStops` and `rotation` in radians). |
 | Center Logo | `image` accepts base64 PNG/JPEG/WebP Data URLs or CORS-enabled HTTPS URLs. `logoOption` configures `size`, `shape` (`circle` / `square` / `rounded`), `borderWidth` / `borderColor` (default white ring; `0` disables), `margin`, `hideBackgroundDots`, and `embed`. |
 | Captions | `title` and `description` below the code, styled via `textOption` (`titleSize`, `descriptionSize`, `titleColor`, `descriptionColor`, `marginTop`, `gap`, `fontFamily`). |
-| Encoding & Payloads | `qrOption` sets grid `density` (`1`–`40`, `0` = auto), `mode`, and damage `tolerance` (`'L' \| 'M' \| 'Q' \| 'H'`). Built-in payload helpers: `wifiPayload()`, `vcardPayload()`, `telPayload()`, `smsPayload()`, `mailtoPayload()`. |
+| Encoding & Payloads | `qrOption` sets `version` (`1`–`40`, `0` = auto), `mode`, and `errorCorrectionLevel` (`'L' \| 'M' \| 'Q' \| 'H'`). Built-in payload helpers: `wifiPayload()`, `vcardPayload()`, `telPayload()`, `smsPayload()`, `mailtoPayload()`. |
 
 <p align="center">
   <img src="./examples/styles.png" alt="Radial sunflower styles: classic, dots, blocks, dashes" width="988" />
