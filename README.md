@@ -22,7 +22,6 @@ npm i huama-qr
 
 ## 前端预览和下载
 
-适用于 Vue、React 或 Vite 项目。从 `huama-qr` 导入即可，无需 `node:fs` 或 `sharp`。
 
 ```html
 <div id="qr"></div>
@@ -114,7 +113,7 @@ await writeFile('coffee.png', await renderPng(options));
 
 ## 背景与透明
 
-背景默认白色。`backgroundOption: { color: 'transparent' }` 时，SVG 和 PNG 都保持透明，不会补白底；`backgroundOption.round`（`0`–`1`）给背景加圆角，圆角外也是透明的。透明码放到深色背景上可能扫不出来，请注意码点颜色的对比度。
+背景默认白色。`backgroundOption: { color: 'transparent' }` 时，SVG 和 PNG 都保持透明，不会补白底；`backgroundOption.round`（`0`–`1`）给背景加圆角，圆角外也是透明的
 
 ## 样式
 
@@ -146,26 +145,10 @@ await qr.update({ template: 'sunflower', badge: true });
 
 网页优先用 SVG。需要 PNG 时，可以按展示宽度的 2 倍导出，例如 360px 展示用 720px PNG。葵花链接码需要支持该格式的扫码器。微信官方小程序码由微信接口签发。
 
-## 从 1.x 升级
-
-- 导出格式只保留 `svg` 和 `png`，移除了 JPEG / WebP（`renderJpeg`、`renderWebp`）。
-- 图片码必须提供 `halftoneOption.image`，网点由库自己生成；`ditherImageToHalftone` 已移除。
-- 点阵样式按类型区分：标准码不再接受 `classic` / `blocks`（用 `square`），葵花码不再接受 `rounded` / `extra-rounded` / `square`（用 `classic` / `blocks`）。定位角只接受上面列出的 6 种样式。
-- 预设按类型划分，`sunflower-gold` 改名为葵花码的 `gold`，`halftone` 改为图片码的 `ocean`，并且预设不再设置背景色。`applyPreset(option)` 现在接收整个配置。
-- `qrOption` 只用于标准码和图片码；`logoOption.imageSize` 改用 `size`。
-- 类名改为 `HuamaQr`，类型 `RadialQrOption` 改为 `HuamaQrOption`（旧名仍可用，已标记弃用）。
-- 切换类型时，新类型不支持的配置会被丢弃，不会再保留下来。
-
 ## 本地开发
 
 ```sh
-npm ci
-npm run typecheck
-npm test
 npm run dev   # http://localhost:4173
-npm run examples     # 重新生成 examples/ 里的图片
 ```
-
-API 参考 [qr-code-styling 文档](https://github.com/kozakdenys/qr-code-styling)。标准码编码使用 [node-qrcode](https://github.com/soldair/node-qrcode)。葵花码源自 Jiawei 门店码，并参考 [kuima-generator](https://github.com/AnglerS888/kuima-generator) 和[腾讯的设计说明](https://developer.cloud.tencent.com/article/1005027)。
 
 MIT
