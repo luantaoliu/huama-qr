@@ -162,7 +162,7 @@ await qr.update({ template: 'sunflower', badge: true });
 npm ci
 npm run typecheck
 npm test
-npm run playground   # http://localhost:4173
+npm run dev   # http://localhost:4173
 npm run examples     # 重新生成 examples/ 里的图片
 ```
 
