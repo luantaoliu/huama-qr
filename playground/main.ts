@@ -63,14 +63,82 @@ const state: State = {
   template: 'square',
   preset: null,
   data: 'https://example.com/coffee',
-  title: '山岚咖啡',
-  description: '扫码查看今日菜单',
+  title: 'Shanlan Coffee',
+  description: 'Scan for menu',
   size: 360,
   level: '',
   logo: { image: null, shape: 'circle', size: 0.24, borderWidth: 6, borderColor: '#ffffff' },
   square: { style: 'square' },
   sunflower: { style: 'classic', badge: 'builtin', badgeImage: null },
   halftone: { image: '', shape: 'square', opacity: 1, brightness: 1.25, contrast: 1.15, version: 0 },
+};
+
+type Lang = 'en' | 'zh';
+let lang: Lang = 'en';
+
+const I18N: Record<Lang, Record<string, string>> = {
+  en: {
+    'tpl.square': 'Square', 'tpl.sunflower': 'Sunflower', 'tpl.halftone': 'Halftone',
+    presets: 'Presets', 'sec.content': 'Content', 'sec.picture': 'Picture',
+    'sec.dots': 'Dot Style', 'sec.colors': 'Colors', 'sec.finders': 'Finders',
+    'sec.logo': 'Logo', 'sec.badge': 'Corner Badge', 'sec.layout': 'Size & Caption',
+    'field.data': 'Data', 'field.title': 'Title', 'field.desc': 'Description',
+    'field.tolerance': 'Tolerance', 'field.dotShape': 'Dot Shape', 'field.opacity': 'Opacity',
+    'field.density': 'Density', 'field.brightness': 'Brightness', 'field.contrast': 'Contrast',
+    'field.dots': 'Dots', 'field.dotColor': 'Dot Color', 'field.start': 'Start', 'field.end': 'End',
+    'field.gradType': 'Type', 'field.angle': 'Angle', 'field.bg': 'Background', 'field.bgColor': 'Background Color',
+    'field.frameStyle': 'Frame', 'field.frameColor': 'Frame Color', 'field.centerStyle': 'Center',
+    'field.centerColor': 'Center Color', 'field.follow': 'Follow dots', 'field.shape': 'Shape',
+    'field.size': 'Size', 'field.border': 'Border', 'field.borderColor': 'Border Color',
+    'field.margin': 'Margin', 'field.round': 'Corner Radius', 'field.titleTop': 'Title Gap',
+    'field.descGap': 'Desc Gap', 'field.titleColor': 'Title Color', 'field.descColor': 'Desc Color',
+    'ph.data': 'URL or text', 'ph.optional': 'Optional', 'hint.sunflower': 'HTTPS URL (max 60 chars)',
+    'drop.title': 'Drop or choose an image', 'btn.upload': 'Upload', 'btn.sample': 'Sample',
+    'btn.remove': 'Remove', 'btn.dlPng': 'Download PNG', 'btn.dlSvg': 'Download SVG', 'btn.copy': 'Copy',
+    'code.title': 'Config', 'opt.auto': 'Auto', 'opt.square': 'Square', 'opt.circle': 'Circle',
+    'opt.rounded': 'Rounded', 'opt.solid': 'Solid', 'opt.gradient': 'Gradient', 'opt.linear': 'Linear',
+    'opt.radial': 'Radial', 'opt.transparent': 'Transparent', 'opt.none': 'None', 'opt.link': 'Link',
+    'opt.custom': 'Custom',
+  },
+  zh: {
+    'tpl.square': '标准码', 'tpl.sunflower': '葵花码', 'tpl.halftone': '图片码',
+    presets: '预设', 'sec.content': '内容', 'sec.picture': '底图',
+    'sec.dots': '点阵样式', 'sec.colors': '颜色', 'sec.finders': '定位角',
+    'sec.logo': '中心 Logo', 'sec.badge': '右下角标', 'sec.layout': '尺寸与文字',
+    'field.data': '扫码内容', 'field.title': '标题', 'field.desc': '描述',
+    'field.tolerance': '容错度', 'field.dotShape': '网点形状', 'field.opacity': '底图浓度',
+    'field.density': '密度', 'field.brightness': '亮度', 'field.contrast': '对比度',
+    'field.dots': '码点', 'field.dotColor': '码点颜色', 'field.start': '起始色', 'field.end': '结束色',
+    'field.gradType': '渐变类型', 'field.angle': '角度', 'field.bg': '背景', 'field.bgColor': '背景颜色',
+    'field.frameStyle': '外框样式', 'field.frameColor': '外框颜色', 'field.centerStyle': '中心样式',
+    'field.centerColor': '中心颜色', 'field.follow': '跟随码点', 'field.shape': '形状',
+    'field.size': '大小', 'field.border': '描边', 'field.borderColor': '描边颜色',
+    'field.margin': '边距', 'field.round': '背景圆角', 'field.titleTop': '标题上间距',
+    'field.descGap': '描述间距', 'field.titleColor': '标题颜色', 'field.descColor': '描述颜色',
+    'ph.data': '链接或文本', 'ph.optional': '可选', 'hint.sunflower': '仅支持 60 字符以内的 HTTPS 链接',
+    'drop.title': '拖入或选择一张图片', 'btn.upload': '上传', 'btn.sample': '示例图',
+    'btn.remove': '移除', 'btn.dlPng': '下载 PNG', 'btn.dlSvg': '下载 SVG', 'btn.copy': '复制',
+    'code.title': '配置代码', 'opt.auto': '自动', 'opt.square': '方形', 'opt.circle': '圆形',
+    'opt.rounded': '圆角', 'opt.solid': '纯色', 'opt.gradient': '渐变', 'opt.linear': '线性',
+    'opt.radial': '径向', 'opt.transparent': '透明', 'opt.none': '无', 'opt.link': '链接图标',
+    'opt.custom': '自定义',
+  },
+};
+
+const PRESET_LABELS_EN: Record<string, string> = {
+  classic: 'Classic', coffee: 'Coffee', matcha: 'Matcha', ocean: 'Ocean',
+  drawing: 'Sketch', gold: 'Amber',
+};
+
+const STYLE_LABELS_EN: Record<string, string> = {
+  square: 'Square', rounded: 'Rounded', 'extra-rounded': 'Extra Round',
+  classy: 'Classy', 'classy-rounded': 'Classy Round', dots: 'Dots',
+  dashes: 'Dashes', drawing: 'Sketch', classic: 'Rays', blocks: 'Blocks',
+};
+
+const FINDER_LABELS_EN: Record<string, string> = {
+  '': 'Default', square: 'Square', rounded: 'Rounded', 'extra-rounded': 'Extra Round',
+  classy: 'Classy', 'classy-rounded': 'Classy Round', dot: 'Circle',
 };
 
 /** Fields that are content rather than style: editing them keeps the active preset. */
@@ -325,14 +393,37 @@ const FORMATS: Record<string, (value: number) => string> = {
   deg: (value) => `${value}°`,
   percent: (value) => `${Math.round(value * 100)}%`,
   fixed2: (value) => value.toFixed(2),
-  version: (value) => (value ? `版本 ${value}` : '自动'),
+  version: (value) => (value ? (lang === 'en' ? `D${value}` : `密度 ${value}`) : (lang === 'en' ? 'Auto' : '自动')),
 };
 
 let renderedTemplate: QrTemplate | null = null;
+let renderedLang: Lang | null = null;
+
+function applyI18n() {
+  const dict = I18N[lang];
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  $('langToggle').textContent = lang === 'en' ? '中文' : 'EN';
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+    const text = dict[el.dataset.i18n!];
+    if (text !== undefined) el.textContent = text;
+  });
+  document.querySelectorAll<HTMLInputElement>('[data-i18n-placeholder]').forEach((el) => {
+    const text = dict[el.dataset.i18nPlaceholder!];
+    if (text !== undefined) el.placeholder = text;
+  });
+  document.querySelectorAll<HTMLSelectElement>('[data-finder-select]').forEach((select) => {
+    const val = select.value;
+    select.replaceChildren(...FINDER_STYLES.map(([value, zhLabel]) =>
+      new Option(lang === 'en' ? (FINDER_LABELS_EN[value] ?? zhLabel) : zhLabel, value),
+    ));
+    select.value = val;
+  });
+}
 
 function buildTemplateParts() {
   const template = state.template;
   renderedTemplate = template;
+  renderedLang = lang;
 
   const list = $('presetList');
   list.replaceChildren(...Object.entries(QR_PRESETS[template]).map(([name, preset]) => {
@@ -342,7 +433,8 @@ function buildTemplateParts() {
     button.type = 'button';
     button.className = 'preset-chip';
     button.dataset.preset = name;
-    button.innerHTML = `<span class="preset-swatch" style="background:${swatch}"></span>${preset.label}`;
+    const label = lang === 'en' ? (PRESET_LABELS_EN[name] ?? preset.label) : preset.label;
+    button.innerHTML = `<span class="preset-swatch" style="background:${swatch}"></span>${label}`;
     return button;
   }));
 
@@ -354,14 +446,15 @@ function buildTemplateParts() {
     button.className = 'style-card';
     button.dataset.style = item.value;
     button.setAttribute('role', 'radio');
-    button.innerHTML = `${item.icon}<span>${item.label}</span>`;
+    const label = lang === 'en' ? (STYLE_LABELS_EN[item.value] ?? item.label) : item.label;
+    button.innerHTML = `${item.icon}<span>${label}</span>`;
     return button;
   }));
 }
 
 function syncForm() {
   const template = state.template;
-  if (renderedTemplate !== template) buildTemplateParts();
+  if (renderedTemplate !== template || renderedLang !== lang) buildTemplateParts();
 
   document.querySelectorAll<HTMLElement>('.template-card').forEach((card) => {
     const active = card.dataset.template === template;
@@ -402,7 +495,7 @@ function syncForm() {
 
   const thumb = $<HTMLImageElement>('pictureThumb');
   if (thumb.getAttribute('src') !== state.halftone.image) thumb.src = state.halftone.image;
-  $('badgeHint').textContent = state.sunflower.badgeImage ? '已上传自定义角标' : '未上传时显示链接图标';
+  $('badgeHint').textContent = state.sunflower.badgeImage ? (lang === 'en' ? 'Uploaded' : '已上传') : '';
   $('preview').classList.toggle('transparent', state.background.transparent);
 }
 
@@ -548,6 +641,17 @@ function bindEvents() {
     }
   });
 
+  $('langToggle').addEventListener('click', () => {
+    const prev = lang;
+    lang = lang === 'en' ? 'zh' : 'en';
+    if (prev === 'en' && state.title === 'Shanlan Coffee') state.title = '山岚咖啡';
+    else if (prev === 'zh' && state.title === '山岚咖啡') state.title = 'Shanlan Coffee';
+    if (prev === 'en' && state.description === 'Scan for menu') state.description = '扫码查看菜单';
+    else if (prev === 'zh' && state.description === '扫码查看菜单') state.description = 'Scan for menu';
+    applyI18n();
+    scheduleRender();
+  });
+
   document.querySelectorAll<HTMLButtonElement>('[data-download]').forEach((button) => {
     button.addEventListener('click', async () => {
       if (!qr) return;
@@ -558,9 +662,9 @@ function bindEvents() {
           extension,
           scale: Number($<HTMLSelectElement>('pngScale').value),
         });
-        showToast(`已导出 ${extension.toUpperCase()}${state.background.transparent ? '（透明背景）' : ''}`);
+        showToast(lang === 'en' ? `Exported ${extension.toUpperCase()}` : `已导出 ${extension.toUpperCase()}`);
       } catch (error) {
-        showToast(error instanceof Error ? error.message : '导出失败');
+        showToast(error instanceof Error ? error.message : (lang === 'en' ? 'Export failed' : '导出失败'));
       }
     });
   });
@@ -568,11 +672,12 @@ function bindEvents() {
   $('copyCodeBtn').addEventListener('click', async (event) => {
     event.preventDefault();
     await navigator.clipboard.writeText(lastCode);
-    showToast('配置代码已复制');
+    showToast(lang === 'en' ? 'Copied' : '已复制');
   });
 }
 
 async function main() {
+  applyI18n();
   bindEvents();
   [sampleLogo, samplePicture] = await Promise.all([svgToPng(SAMPLE_LOGO_SVG, 200), svgToPng(SAMPLE_PICTURE_SVG, 240)]);
   state.logo.image = sampleLogo;

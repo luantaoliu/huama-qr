@@ -3630,14 +3630,184 @@ var state = {
   template: "square",
   preset: null,
   data: "https://example.com/coffee",
-  title: "\u5C71\u5C9A\u5496\u5561",
-  description: "\u626B\u7801\u67E5\u770B\u4ECA\u65E5\u83DC\u5355",
+  title: "Shanlan Coffee",
+  description: "Scan for menu",
   size: 360,
   level: "",
   logo: { image: null, shape: "circle", size: 0.24, borderWidth: 6, borderColor: "#ffffff" },
   square: { style: "square" },
   sunflower: { style: "classic", badge: "builtin", badgeImage: null },
   halftone: { image: "", shape: "square", opacity: 1, brightness: 1.25, contrast: 1.15, version: 0 }
+};
+var lang = "en";
+var I18N = {
+  en: {
+    "tpl.square": "Square",
+    "tpl.sunflower": "Sunflower",
+    "tpl.halftone": "Halftone",
+    presets: "Presets",
+    "sec.content": "Content",
+    "sec.picture": "Picture",
+    "sec.dots": "Dot Style",
+    "sec.colors": "Colors",
+    "sec.finders": "Finders",
+    "sec.logo": "Logo",
+    "sec.badge": "Corner Badge",
+    "sec.layout": "Size & Caption",
+    "field.data": "Data",
+    "field.title": "Title",
+    "field.desc": "Description",
+    "field.tolerance": "Tolerance",
+    "field.dotShape": "Dot Shape",
+    "field.opacity": "Opacity",
+    "field.density": "Density",
+    "field.brightness": "Brightness",
+    "field.contrast": "Contrast",
+    "field.dots": "Dots",
+    "field.dotColor": "Dot Color",
+    "field.start": "Start",
+    "field.end": "End",
+    "field.gradType": "Type",
+    "field.angle": "Angle",
+    "field.bg": "Background",
+    "field.bgColor": "Background Color",
+    "field.frameStyle": "Frame",
+    "field.frameColor": "Frame Color",
+    "field.centerStyle": "Center",
+    "field.centerColor": "Center Color",
+    "field.follow": "Follow dots",
+    "field.shape": "Shape",
+    "field.size": "Size",
+    "field.border": "Border",
+    "field.borderColor": "Border Color",
+    "field.margin": "Margin",
+    "field.round": "Corner Radius",
+    "field.titleTop": "Title Gap",
+    "field.descGap": "Desc Gap",
+    "field.titleColor": "Title Color",
+    "field.descColor": "Desc Color",
+    "ph.data": "URL or text",
+    "ph.optional": "Optional",
+    "hint.sunflower": "HTTPS URL (max 60 chars)",
+    "drop.title": "Drop or choose an image",
+    "btn.upload": "Upload",
+    "btn.sample": "Sample",
+    "btn.remove": "Remove",
+    "btn.dlPng": "Download PNG",
+    "btn.dlSvg": "Download SVG",
+    "btn.copy": "Copy",
+    "code.title": "Config",
+    "opt.auto": "Auto",
+    "opt.square": "Square",
+    "opt.circle": "Circle",
+    "opt.rounded": "Rounded",
+    "opt.solid": "Solid",
+    "opt.gradient": "Gradient",
+    "opt.linear": "Linear",
+    "opt.radial": "Radial",
+    "opt.transparent": "Transparent",
+    "opt.none": "None",
+    "opt.link": "Link",
+    "opt.custom": "Custom"
+  },
+  zh: {
+    "tpl.square": "\u6807\u51C6\u7801",
+    "tpl.sunflower": "\u8475\u82B1\u7801",
+    "tpl.halftone": "\u56FE\u7247\u7801",
+    presets: "\u9884\u8BBE",
+    "sec.content": "\u5185\u5BB9",
+    "sec.picture": "\u5E95\u56FE",
+    "sec.dots": "\u70B9\u9635\u6837\u5F0F",
+    "sec.colors": "\u989C\u8272",
+    "sec.finders": "\u5B9A\u4F4D\u89D2",
+    "sec.logo": "\u4E2D\u5FC3 Logo",
+    "sec.badge": "\u53F3\u4E0B\u89D2\u6807",
+    "sec.layout": "\u5C3A\u5BF8\u4E0E\u6587\u5B57",
+    "field.data": "\u626B\u7801\u5185\u5BB9",
+    "field.title": "\u6807\u9898",
+    "field.desc": "\u63CF\u8FF0",
+    "field.tolerance": "\u5BB9\u9519\u5EA6",
+    "field.dotShape": "\u7F51\u70B9\u5F62\u72B6",
+    "field.opacity": "\u5E95\u56FE\u6D53\u5EA6",
+    "field.density": "\u5BC6\u5EA6",
+    "field.brightness": "\u4EAE\u5EA6",
+    "field.contrast": "\u5BF9\u6BD4\u5EA6",
+    "field.dots": "\u7801\u70B9",
+    "field.dotColor": "\u7801\u70B9\u989C\u8272",
+    "field.start": "\u8D77\u59CB\u8272",
+    "field.end": "\u7ED3\u675F\u8272",
+    "field.gradType": "\u6E10\u53D8\u7C7B\u578B",
+    "field.angle": "\u89D2\u5EA6",
+    "field.bg": "\u80CC\u666F",
+    "field.bgColor": "\u80CC\u666F\u989C\u8272",
+    "field.frameStyle": "\u5916\u6846\u6837\u5F0F",
+    "field.frameColor": "\u5916\u6846\u989C\u8272",
+    "field.centerStyle": "\u4E2D\u5FC3\u6837\u5F0F",
+    "field.centerColor": "\u4E2D\u5FC3\u989C\u8272",
+    "field.follow": "\u8DDF\u968F\u7801\u70B9",
+    "field.shape": "\u5F62\u72B6",
+    "field.size": "\u5927\u5C0F",
+    "field.border": "\u63CF\u8FB9",
+    "field.borderColor": "\u63CF\u8FB9\u989C\u8272",
+    "field.margin": "\u8FB9\u8DDD",
+    "field.round": "\u80CC\u666F\u5706\u89D2",
+    "field.titleTop": "\u6807\u9898\u4E0A\u95F4\u8DDD",
+    "field.descGap": "\u63CF\u8FF0\u95F4\u8DDD",
+    "field.titleColor": "\u6807\u9898\u989C\u8272",
+    "field.descColor": "\u63CF\u8FF0\u989C\u8272",
+    "ph.data": "\u94FE\u63A5\u6216\u6587\u672C",
+    "ph.optional": "\u53EF\u9009",
+    "hint.sunflower": "\u4EC5\u652F\u6301 60 \u5B57\u7B26\u4EE5\u5185\u7684 HTTPS \u94FE\u63A5",
+    "drop.title": "\u62D6\u5165\u6216\u9009\u62E9\u4E00\u5F20\u56FE\u7247",
+    "btn.upload": "\u4E0A\u4F20",
+    "btn.sample": "\u793A\u4F8B\u56FE",
+    "btn.remove": "\u79FB\u9664",
+    "btn.dlPng": "\u4E0B\u8F7D PNG",
+    "btn.dlSvg": "\u4E0B\u8F7D SVG",
+    "btn.copy": "\u590D\u5236",
+    "code.title": "\u914D\u7F6E\u4EE3\u7801",
+    "opt.auto": "\u81EA\u52A8",
+    "opt.square": "\u65B9\u5F62",
+    "opt.circle": "\u5706\u5F62",
+    "opt.rounded": "\u5706\u89D2",
+    "opt.solid": "\u7EAF\u8272",
+    "opt.gradient": "\u6E10\u53D8",
+    "opt.linear": "\u7EBF\u6027",
+    "opt.radial": "\u5F84\u5411",
+    "opt.transparent": "\u900F\u660E",
+    "opt.none": "\u65E0",
+    "opt.link": "\u94FE\u63A5\u56FE\u6807",
+    "opt.custom": "\u81EA\u5B9A\u4E49"
+  }
+};
+var PRESET_LABELS_EN = {
+  classic: "Classic",
+  coffee: "Coffee",
+  matcha: "Matcha",
+  ocean: "Ocean",
+  drawing: "Sketch",
+  gold: "Amber"
+};
+var STYLE_LABELS_EN = {
+  square: "Square",
+  rounded: "Rounded",
+  "extra-rounded": "Extra Round",
+  classy: "Classy",
+  "classy-rounded": "Classy Round",
+  dots: "Dots",
+  dashes: "Dashes",
+  drawing: "Sketch",
+  classic: "Rays",
+  blocks: "Blocks"
+};
+var FINDER_LABELS_EN = {
+  "": "Default",
+  square: "Square",
+  rounded: "Rounded",
+  "extra-rounded": "Extra Round",
+  classy: "Classy",
+  "classy-rounded": "Classy Round",
+  dot: "Circle"
 };
 var CONTENT_FIELDS = /* @__PURE__ */ new Set(["data", "title", "description", "size", "level"]);
 var DERIVED = {
@@ -3852,12 +4022,34 @@ var FORMATS2 = {
   deg: (value) => `${value}\xB0`,
   percent: (value) => `${Math.round(value * 100)}%`,
   fixed2: (value) => value.toFixed(2),
-  version: (value) => value ? `\u7248\u672C ${value}` : "\u81EA\u52A8"
+  version: (value) => value ? lang === "en" ? `D${value}` : `\u5BC6\u5EA6 ${value}` : lang === "en" ? "Auto" : "\u81EA\u52A8"
 };
 var renderedTemplate = null;
+var renderedLang = null;
+function applyI18n() {
+  const dict = I18N[lang];
+  document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+  $("langToggle").textContent = lang === "en" ? "\u4E2D\u6587" : "EN";
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const text = dict[el.dataset.i18n];
+    if (text !== void 0) el.textContent = text;
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const text = dict[el.dataset.i18nPlaceholder];
+    if (text !== void 0) el.placeholder = text;
+  });
+  document.querySelectorAll("[data-finder-select]").forEach((select) => {
+    const val = select.value;
+    select.replaceChildren(...FINDER_STYLES2.map(
+      ([value, zhLabel]) => new Option(lang === "en" ? FINDER_LABELS_EN[value] ?? zhLabel : zhLabel, value)
+    ));
+    select.value = val;
+  });
+}
 function buildTemplateParts() {
   const template = state.template;
   renderedTemplate = template;
+  renderedLang = lang;
   const list = $("presetList");
   list.replaceChildren(...Object.entries(QR_PRESETS[template]).map(([name, preset]) => {
     const style = preset.style;
@@ -3866,7 +4058,8 @@ function buildTemplateParts() {
     button.type = "button";
     button.className = "preset-chip";
     button.dataset.preset = name;
-    button.innerHTML = `<span class="preset-swatch" style="background:${swatch}"></span>${preset.label}`;
+    const label = lang === "en" ? PRESET_LABELS_EN[name] ?? preset.label : preset.label;
+    button.innerHTML = `<span class="preset-swatch" style="background:${swatch}"></span>${label}`;
     return button;
   }));
   const grid = $("dotStyleGrid");
@@ -3877,13 +4070,14 @@ function buildTemplateParts() {
     button.className = "style-card";
     button.dataset.style = item.value;
     button.setAttribute("role", "radio");
-    button.innerHTML = `${item.icon}<span>${item.label}</span>`;
+    const label = lang === "en" ? STYLE_LABELS_EN[item.value] ?? item.label : item.label;
+    button.innerHTML = `${item.icon}<span>${label}</span>`;
     return button;
   }));
 }
 function syncForm() {
   const template = state.template;
-  if (renderedTemplate !== template) buildTemplateParts();
+  if (renderedTemplate !== template || renderedLang !== lang) buildTemplateParts();
   document.querySelectorAll(".template-card").forEach((card) => {
     const active = card.dataset.template === template;
     card.classList.toggle("active", active);
@@ -3921,7 +4115,7 @@ function syncForm() {
   });
   const thumb = $("pictureThumb");
   if (thumb.getAttribute("src") !== state.halftone.image) thumb.src = state.halftone.image;
-  $("badgeHint").textContent = state.sunflower.badgeImage ? "\u5DF2\u4E0A\u4F20\u81EA\u5B9A\u4E49\u89D2\u6807" : "\u672A\u4E0A\u4F20\u65F6\u663E\u793A\u94FE\u63A5\u56FE\u6807";
+  $("badgeHint").textContent = state.sunflower.badgeImage ? lang === "en" ? "Uploaded" : "\u5DF2\u4E0A\u4F20" : "";
   $("preview").classList.toggle("transparent", state.background.transparent);
 }
 function showToast(message) {
@@ -4053,6 +4247,16 @@ function bindEvents() {
       showToast(error instanceof Error ? error.message : String(error));
     }
   });
+  $("langToggle").addEventListener("click", () => {
+    const prev = lang;
+    lang = lang === "en" ? "zh" : "en";
+    if (prev === "en" && state.title === "Shanlan Coffee") state.title = "\u5C71\u5C9A\u5496\u5561";
+    else if (prev === "zh" && state.title === "\u5C71\u5C9A\u5496\u5561") state.title = "Shanlan Coffee";
+    if (prev === "en" && state.description === "Scan for menu") state.description = "\u626B\u7801\u67E5\u770B\u83DC\u5355";
+    else if (prev === "zh" && state.description === "\u626B\u7801\u67E5\u770B\u83DC\u5355") state.description = "Scan for menu";
+    applyI18n();
+    scheduleRender();
+  });
   document.querySelectorAll("[data-download]").forEach((button) => {
     button.addEventListener("click", async () => {
       if (!qr) return;
@@ -4063,19 +4267,20 @@ function bindEvents() {
           extension,
           scale: Number($("pngScale").value)
         });
-        showToast(`\u5DF2\u5BFC\u51FA ${extension.toUpperCase()}${state.background.transparent ? "\uFF08\u900F\u660E\u80CC\u666F\uFF09" : ""}`);
+        showToast(lang === "en" ? `Exported ${extension.toUpperCase()}` : `\u5DF2\u5BFC\u51FA ${extension.toUpperCase()}`);
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "\u5BFC\u51FA\u5931\u8D25");
+        showToast(error instanceof Error ? error.message : lang === "en" ? "Export failed" : "\u5BFC\u51FA\u5931\u8D25");
       }
     });
   });
   $("copyCodeBtn").addEventListener("click", async (event) => {
     event.preventDefault();
     await navigator.clipboard.writeText(lastCode);
-    showToast("\u914D\u7F6E\u4EE3\u7801\u5DF2\u590D\u5236");
+    showToast(lang === "en" ? "Copied" : "\u5DF2\u590D\u5236");
   });
 }
 async function main() {
+  applyI18n();
   bindEvents();
   [sampleLogo, samplePicture] = await Promise.all([svgToPng(SAMPLE_LOGO_SVG, 200), svgToPng(SAMPLE_PICTURE_SVG, 240)]);
   state.logo.image = sampleLogo;
