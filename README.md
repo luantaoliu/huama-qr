@@ -1,6 +1,8 @@
 # Huama QR · 花码
 
-一个 npm 包，前端可以预览和下载，Node.js 后端可以生成文件或返回给接口。两个入口共用同一套 TypeScript 配置，支持三种码：标准码、放射状葵花码、图片半调码，导出 SVG 和 PNG。
+一个 npm 包，前端可以预览和下载，Node.js 后端可以生成文件或返回给接口。两个入口共用同一套 TypeScript 配置，支持三种码：标准码、放射状葵花码、图片半调码，导出 SVG 和 PNG。 
+
+[体验地址：https://huama-qr.vercel.app](https://huama-qr.vercel.app)
 
 ```sh
 npm i huama-qr
@@ -12,11 +14,11 @@ npm i huama-qr
 
 配置是按 `template` 区分的联合类型。每种码只接受自己的配置，传错 TypeScript 会直接报错：
 
-| `template` | 内容 | 专属配置 |
-| --- | --- | --- |
-| `'sunflower'`（默认） | 60 字符以内的 HTTPS 链接 | `dotOption.type`（放射状样式）、`badge`、`badgeOption` |
-| `'square'` | 任意文本 | `dotOption.type`（方形样式）、`dotOption.roundSize`、`qrOption` |
-| `'halftone'` | 任意文本 | `halftoneOption`（必填，包含底图）、`qrOption` |
+| `template`            | 内容                     | 专属配置                                                        |
+| --------------------- | ------------------------ | --------------------------------------------------------------- |
+| `'sunflower'`（默认） | 60 字符以内的 HTTPS 链接 | `dotOption.type`（放射状样式）、`badge`、`badgeOption`          |
+| `'square'`            | 任意文本                 | `dotOption.type`（方形样式）、`dotOption.roundSize`、`qrOption` |
+| `'halftone'`          | 任意文本                 | `halftoneOption`（必填，包含底图）、`qrOption`                  |
 
 所有类型都支持 `backgroundOption`、`cornerFrameOption` / `cornerCenterOption`（定位角）、中心 Logo（`image`、`logoOption`）和下方文字（`title`、`description`、`textOption`）。
 
@@ -46,14 +48,14 @@ document.querySelector('#download').addEventListener('click', async () => {
 });
 ```
 
-| 方法 | 作用 |
-| --- | --- |
-| `update(patch)` | 改部分配置。嵌套配置浅合并，传 `null` 恢复默认（如 `cornerFrameOption: null`）。改专属配置或切换类型时要写 `template`，新类型不支持的配置会被丢弃。 |
-| `setOption(option)` | 整体替换配置，适合绑定响应式表单。 |
-| `getRawData(ext)` / `toDataUrl(ext)` | 返回 Blob / Data URL，`ext` 为 `'svg'` 或 `'png'`。 |
-| `download({ name, extension, scale })` | 下载文件，PNG 默认 2 倍像素。 |
-| `toSvg()` / `destroy()` | 返回 SVG 字符串 / 移除预览。 |
-| `applyExtension(fn)` / `deleteExtension()` | 自定义修改 SVG。 |
+| 方法                                       | 作用                                                                                                                                                |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `update(patch)`                            | 改部分配置。嵌套配置浅合并，传 `null` 恢复默认（如 `cornerFrameOption: null`）。改专属配置或切换类型时要写 `template`，新类型不支持的配置会被丢弃。 |
+| `setOption(option)`                        | 整体替换配置，适合绑定响应式表单。                                                                                                                  |
+| `getRawData(ext)` / `toDataUrl(ext)`       | 返回 Blob / Data URL，`ext` 为 `'svg'` 或 `'png'`。                                                                                                 |
+| `download({ name, extension, scale })`     | 下载文件，PNG 默认 2 倍像素。                                                                                                                       |
+| `toSvg()` / `destroy()`                    | 返回 SVG 字符串 / 移除预览。                                                                                                                        |
+| `applyExtension(fn)` / `deleteExtension()` | 自定义修改 SVG。                                                                                                                                    |
 
 默认用 SVG 预览，设 `type: 'canvas'` 可切换到 Canvas。配置无效时 `update` / `setOption` 会同步抛错，并保留上一次的结果。
 
@@ -119,17 +121,17 @@ await writeFile('coffee.png', await renderPng(options));
 
 <img src="./examples/styling.png" alt="经典方形和渐变圆角" width="532">
 
-| 用途 | 配置 |
-| --- | --- |
-| 风格预设 | 每种码有自己的预设：标准码 `classic`、`coffee`、`matcha`、`ocean`、`drawing`；葵花码 `classic`、`gold`、`matcha`；图片码 `classic`、`ocean`。写法 `{ template: 'square', preset: 'matcha', ... }`，具体字段仍可覆盖。预设都不设背景，所以默认白底。也导出 `QR_PRESETS` 与 `applyPreset()`。 |
-| 尺寸与边距 | `size`、`width`、`height`、`margin`（设 `margin: 0` 可铺满）。 |
-| 标准码点阵 | `dotOption.type`：`square`、`rounded`、`extra-rounded`、`classy`、`classy-rounded`、`dots`、`dashes`、`drawing`。`roundSize: true` 让码点对齐整像素。 |
-| 葵花码点阵 | `dotOption.type`：`classic`、`dots`、`blocks`、`dashes`、`classy`、`classy-rounded`、`drawing`。 |
-| 定位角 | `cornerFrameOption` 控制外框，`cornerCenterOption` 控制中心点，`type` 可选 `square`、`rounded`、`extra-rounded`、`classy`、`classy-rounded`、`dot`。 |
-| 颜色 | `dotOption`、定位角和 `backgroundOption` 都支持 `color` 或 `gradient`（`linear` / `radial`，`colorStops`，线性旋转用弧度）。 |
-| 中心 Logo | `image` 接受 PNG、JPEG、WebP Data URL 或支持跨域的 HTTPS 图片。`logoOption` 可调 `size`、`shape`（`circle` / `square` / `rounded`）、外圈 `borderWidth` / `borderColor`（默认白色外圈，设 `0` 关闭）、`margin`、`hideBackgroundDots` 和嵌入方式。 |
-| 文字 | `title`、`description` 放在码下方，`textOption` 可调字号、颜色、字体、上间距（`marginTop`，可为负）和标题描述间距（`gap`）。 |
-| 标准码编码 | 标准码和图片码可用 `qrOption` 指定版本 `typeNumber`、编码 `mode` 和纠错等级 `errorCorrectionLevel`。`wifiPayload()`、`vcardPayload()`、`telPayload()`、`smsPayload()`、`mailtoPayload()` 可生成对应内容。 |
+| 用途       | 配置                                                                                                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 风格预设   | 每种码有自己的预设：标准码 `classic`、`coffee`、`matcha`、`ocean`、`drawing`；葵花码 `classic`、`gold`、`matcha`；图片码 `classic`、`ocean`。写法 `{ template: 'square', preset: 'matcha', ... }`，具体字段仍可覆盖。预设都不设背景，所以默认白底。也导出 `QR_PRESETS` 与 `applyPreset()`。 |
+| 尺寸与边距 | `size`、`width`、`height`、`margin`（设 `margin: 0` 可铺满）。                                                                                                                                                                                                                              |
+| 标准码点阵 | `dotOption.type`：`square`、`rounded`、`extra-rounded`、`classy`、`classy-rounded`、`dots`、`dashes`、`drawing`。`roundSize: true` 让码点对齐整像素。                                                                                                                                       |
+| 葵花码点阵 | `dotOption.type`：`classic`、`dots`、`blocks`、`dashes`、`classy`、`classy-rounded`、`drawing`。                                                                                                                                                                                            |
+| 定位角     | `cornerFrameOption` 控制外框，`cornerCenterOption` 控制中心点，`type` 可选 `square`、`rounded`、`extra-rounded`、`classy`、`classy-rounded`、`dot`。                                                                                                                                        |
+| 颜色       | `dotOption`、定位角和 `backgroundOption` 都支持 `color` 或 `gradient`（`linear` / `radial`，`colorStops`，线性旋转用弧度）。                                                                                                                                                                |
+| 中心 Logo  | `image` 接受 PNG、JPEG、WebP Data URL 或支持跨域的 HTTPS 图片。`logoOption` 可调 `size`、`shape`（`circle` / `square` / `rounded`）、外圈 `borderWidth` / `borderColor`（默认白色外圈，设 `0` 关闭）、`margin`、`hideBackgroundDots` 和嵌入方式。                                           |
+| 文字       | `title`、`description` 放在码下方，`textOption` 可调字号、颜色、字体、上间距（`marginTop`，可为负）和标题描述间距（`gap`）。                                                                                                                                                                |
+| 标准码编码 | 标准码和图片码可用 `qrOption` 指定版本 `typeNumber`、编码 `mode` 和纠错等级 `errorCorrectionLevel`。`wifiPayload()`、`vcardPayload()`、`telPayload()`、`smsPayload()`、`mailtoPayload()` 可生成对应内容。                                                                                   |
 
 <img src="./examples/styles.png" alt="葵花码的放射线、圆点、方格和短划样式" width="988">
 
