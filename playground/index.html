@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Huama QR · 花码配置器</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="studio">
+      <aside class="sidebar">
+        <header class="sidebar-header">
+          <div class="brand">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <h1>Huama QR</h1>
+            <span class="brand-sub">花码配置器</span>
+          </div>
+
+          <div class="template-switch" role="radiogroup" aria-label="码类型">
+            <button type="button" role="radio" class="template-card" data-template="square">
+              <strong>标准码</strong>
+              <small>任意文本 · 多种点阵</small>
+            </button>
+            <button type="button" role="radio" class="template-card" data-template="sunflower">
+              <strong>葵花码</strong>
+              <small>HTTPS 链接 · 放射状</small>
+            </button>
+            <button type="button" role="radio" class="template-card" data-template="halftone">
+              <strong>图片码</strong>
+              <small>上传图片 · 半调网点</small>
+            </button>
+          </div>
+
+          <div class="preset-row">
+            <span class="preset-label">预设</span>
+            <div id="presetList" class="preset-list" aria-label="风格预设"></div>
+          </div>
+        </header>
+
+        <div class="controls">
+          <details class="panel" open>
+            <summary>内容</summary>
+            <div class="panel-body">
+              <label class="field">
+                <span>扫码内容</span>
+                <input data-bind="data" type="text" placeholder="链接或文本" />
+                <small class="hint" data-templates="sunflower">葵花码只支持 60 字符以内的 HTTPS 链接。</small>
+                <small class="hint" data-templates="square halftone">任意文本，可用 wifiPayload() 等生成 Wi-Fi、名片内容。</small>
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span>标题</span>
+                  <input data-bind="title" type="text" placeholder="可选" />
+                </label>
+                <label class="field">
+                  <span>描述</span>
+                  <input data-bind="description" type="text" placeholder="可选" />
+                </label>
+              </div>
+              <label class="field" data-templates="square halftone">
+                <span>容错等级</span>
+                <select data-bind="level">
+                  <option value="">自动（有 Logo 或图片码用 H，否则 M）</option>
+                  <option value="L">L · 7%</option>
+                  <option value="M">M · 15%</option>
+                  <option value="Q">Q · 25%</option>
+                  <option value="H">H · 30%</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <details class="panel panel-accent" data-templates="halftone" open>
+            <summary>图片底图（半调网点）</summary>
+            <div class="panel-body">
+              <div id="pictureDrop" class="dropzone">
+                <img id="pictureThumb" alt="" />
+                <div class="dropzone-text">
+                  <strong>拖入或选择一张图片</strong>
+                  <small>PNG / JPEG / WebP，会转换成和码点对齐的网点</small>
+                  <div class="actions">
+                    <label class="btn btn-secondary btn-sm file-btn">
+                      上传图片
+                      <input id="pictureFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                    </label>
+                    <button id="samplePictureBtn" class="btn btn-ghost btn-sm" type="button">示例图</button>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <span>网点形状</span>
+                <div class="segmented" data-segmented="halftone.shape">
+                  <button type="button" data-value="square">方点</button>
+                  <button type="button" data-value="circle">圆点</button>
+                </div>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span>图片浓度 <output data-show="halftone.opacity" data-format="percent"></output></span>
+                  <input data-bind="halftone.opacity" type="range" min="0.2" max="1" step="0.05" />
+                </label>
+                <label class="field">
+                  <span>细腻度 <output data-show="halftone.version" data-format="version"></output></span>
+                  <input data-bind="halftone.version" type="range" min="0" max="15" step="1" />
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span>亮度 <output data-show="halftone.brightness" data-format="fixed2"></output></span>
+                  <input data-bind="halftone.brightness" type="range" min="0.6" max="2" step="0.05" />
+                </label>
+                <label class="field">
+                  <span>对比度 <output data-show="halftone.contrast" data-format="fixed2"></output></span>
+                  <input data-bind="halftone.contrast" type="range" min="0.6" max="2" step="0.05" />
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <details class="panel" data-templates="square sunflower" open>
+            <summary>点阵样式</summary>
+            <div class="panel-body">
+              <div id="dotStyleGrid" class="style-grid" role="radiogroup" aria-label="点阵样式"></div>
+            </div>
+          </details>
+
+          <details class="panel" open>
+            <summary>颜色</summary>
+            <div class="panel-body">
+              <div class="field">
+                <span>码点</span>
+                <div class="segmented" data-segmented="dots.mode">
+                  <button type="button" data-value="solid">纯色</button>
+                  <button type="button" data-value="gradient">渐变</button>
+                </div>
+              </div>
+              <label class="field" data-when="dots.mode=solid">
+                <span>码点颜色</span>
+                <input data-bind="dots.color" type="color" />
+              </label>
+              <div data-when="dots.mode=gradient" class="stack">
+                <div class="field-row">
+                  <label class="field">
+                    <span>起始色</span>
+                    <input data-bind="dots.from" type="color" />
+                  </label>
+                  <label class="field">
+                    <span>结束色</span>
+                    <input data-bind="dots.to" type="color" />
+                  </label>
+                </div>
+                <div class="field-row">
+                  <label class="field">
+                    <span>渐变类型</span>
+                    <select data-bind="dots.gradient">
+                      <option value="linear">线性</option>
+                      <option value="radial">径向</option>
+                    </select>
+                  </label>
+                  <label class="field" data-when="dots.gradient=linear">
+                    <span>角度 <output data-show="dots.angle" data-format="deg"></output></span>
+                    <input data-bind="dots.angle" type="range" min="0" max="360" step="15" />
+                  </label>
+                </div>
+              </div>
+              <div class="field">
+                <span>背景</span>
+                <div class="segmented" data-segmented="background.transparent">
+                  <button type="button" data-value="false">纯色</button>
+                  <button type="button" data-value="true">透明（PNG / SVG）</button>
+                </div>
+              </div>
+              <label class="field" data-when="background.transparent=false">
+                <span>背景颜色</span>
+                <input data-bind="background.color" type="color" />
+              </label>
+            </div>
+          </details>
+
+          <details class="panel">
+            <summary>定位角</summary>
+            <div class="panel-body">
+              <div class="field-row">
+                <label class="field">
+                  <span>外框样式</span>
+                  <select data-bind="finder.frame" data-finder-select></select>
+                </label>
+                <div class="field">
+                  <span>外框颜色</span>
+                  <div class="color-follow">
+                    <input data-bind="finder.frameColor" type="color" aria-label="外框颜色" data-when="finder.frameFollow=false" />
+                    <label class="checkbox-field">
+                      <input data-bind="finder.frameFollow" type="checkbox" />
+                      <span>跟随码点</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span>中心样式</span>
+                  <select data-bind="finder.center" data-finder-select></select>
+                </label>
+                <div class="field">
+                  <span>中心颜色</span>
+                  <div class="color-follow">
+                    <input data-bind="finder.centerColor" type="color" aria-label="中心颜色" data-when="finder.centerFollow=false" />
+                    <label class="checkbox-field">
+                      <input data-bind="finder.centerFollow" type="checkbox" />
+                      <span>跟随码点</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details class="panel">
+            <summary>中心 Logo</summary>
+            <div class="panel-body">
+              <div class="actions">
+                <label class="btn btn-secondary btn-sm file-btn">
+                  上传 Logo
+                  <input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                </label>
+                <button id="sampleLogoBtn" class="btn btn-ghost btn-sm" type="button">示例 Logo</button>
+                <button id="clearLogoBtn" class="btn btn-ghost btn-sm" type="button">移除</button>
+              </div>
+              <div class="stack" data-when="logo.enabled=true">
+                <div class="field-row">
+                  <label class="field">
+                    <span>形状</span>
+                    <select data-bind="logo.shape">
+                      <option value="circle">圆形</option>
+                      <option value="rounded">圆角矩形</option>
+                      <option value="square">方形</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>大小 <output data-show="logo.size" data-format="percent"></output></span>
+                    <input data-bind="logo.size" type="range" min="0.12" max="0.34" step="0.01" />
+                  </label>
+                </div>
+                <div class="field-row">
+                  <label class="field">
+                    <span>描边 <output data-show="logo.borderWidth" data-format="px"></output></span>
+                    <input data-bind="logo.borderWidth" type="range" min="0" max="16" step="1" />
+                  </label>
+                  <label class="field">
+                    <span>描边颜色</span>
+                    <input data-bind="logo.borderColor" type="color" />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details class="panel" data-templates="sunflower">
+            <summary>右下角标</summary>
+            <div class="panel-body">
+              <div class="segmented" data-segmented="sunflower.badge">
+                <button type="button" data-value="none">无</button>
+                <button type="button" data-value="builtin">链接图标</button>
+                <button type="button" data-value="custom">自定义</button>
+              </div>
+              <div class="actions" data-when="sunflower.badge=custom">
+                <label class="btn btn-secondary btn-sm file-btn">
+                  上传角标
+                  <input id="badgeFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                </label>
+                <small class="hint" id="badgeHint">未上传时显示链接图标</small>
+              </div>
+            </div>
+          </details>
+
+          <details class="panel">
+            <summary>尺寸与文字</summary>
+            <div class="panel-body">
+              <div class="field-row">
+                <label class="field">
+                  <span>尺寸 <output data-show="size" data-format="px"></output></span>
+                  <input data-bind="size" type="range" min="240" max="720" step="20" />
+                </label>
+                <label class="field">
+                  <span>边距 <output data-show="margin" data-format="px"></output></span>
+                  <input data-bind="margin" type="range" min="0" max="48" step="2" />
+                </label>
+              </div>
+              <label class="field">
+                <span>背景圆角 <output data-show="background.round" data-format="fixed2"></output></span>
+                <input data-bind="background.round" type="range" min="0" max="1" step="0.02" />
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span>标题上间距 <output data-show="text.marginTop" data-format="px"></output></span>
+                  <input data-bind="text.marginTop" type="range" min="-20" max="40" step="2" />
+                </label>
+                <label class="field">
+                  <span>标题与描述间距 <output data-show="text.gap" data-format="px"></output></span>
+                  <input data-bind="text.gap" type="range" min="0" max="24" step="1" />
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span>标题颜色</span>
+                  <input data-bind="text.titleColor" type="color" />
+                </label>
+                <label class="field">
+                  <span>描述颜色</span>
+                  <input data-bind="text.descriptionColor" type="color" />
+                </label>
+              </div>
+            </div>
+          </details>
+        </div>
+      </aside>
+
+      <main class="stage">
+        <div class="stage-inner">
+          <div id="errorBanner" class="error-banner" role="alert" hidden></div>
+          <div id="preview" class="preview-box"></div>
+          <div class="download-bar">
+            <button class="btn btn-primary" data-download="png" type="button">下载 PNG</button>
+            <select id="pngScale" class="btn btn-secondary scale-select" aria-label="PNG 倍率">
+              <option value="1">1×</option>
+              <option value="2" selected>2×</option>
+              <option value="3">3×</option>
+            </select>
+            <button class="btn btn-secondary" data-download="svg" type="button">下载 SVG</button>
+          </div>
+          <details class="code-card">
+            <summary>
+              <span>配置代码</span>
+              <button id="copyCodeBtn" class="btn btn-ghost btn-sm" type="button">复制</button>
+            </summary>
+            <pre id="codeOutput"></pre>
+          </details>
+        </div>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

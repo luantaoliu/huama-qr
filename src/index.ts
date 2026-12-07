@@ -1,157 +1,207 @@
-import { embedLogo, paintCanvas, parseSvg, rasterBlob, svgBlob } from './browser.js';
-import { renderSvg } from './svg.js';
-import type {
-  CommonQrOptions, DownloadOptions, FileExtension, QrTemplate,
-  RadialQrOptions, RadialQrUpdate, SunflowerQrOptions,
-} from './types.js';
+import {
+  blobToDataUrl, decodeImage, embedImage, paintCanvas, parseSvg, pngBlob, svgBlob,
+} from './browser.js';
+import { getDecodedImage, loadImage } from './image-data.js';
+import { mergeOption } from './options.js';
+import { templateOf } from './presets.js';
+import { renderQr } from './svg.js';
+import type { DownloadOption, FileExtension, HuamaQrOption, HuamaQrUpdate } from './types.js';
 
 export type * from './types.js';
+export type {
+  HalftonePresetStyle, QrPreset, QrPresets, SquarePresetStyle, SunflowerPresetStyle,
+} from './presets.js';
+export type { MailtoPayloadOption, VCardPayloadOption, WifiPayloadOption } from './payloads.js';
+export { mailtoPayload, smsPayload, telPayload, vcardPayload, wifiPayload } from './payloads.js';
+export { applyPreset, QR_PRESETS } from './presets.js';
 export { renderSvg } from './svg.js';
 
-export type SvgExtension = (svg: SVGSVGElement, options: Readonly<RadialQrOptions>) => void;
+export type SvgExtension = (svg: SVGSVGElement, option: Readonly<HuamaQrOption>) => void;
 
-type StoredOptions = CommonQrOptions & { template?: QrTemplate } &
-  Pick<SunflowerQrOptions, 'badge' | 'badgeOptions'>;
-
-function withTemplate(options: StoredOptions): RadialQrOptions {
-  const { template, badge, badgeOptions, ...common } = options;
-  return template === 'square' ? { ...common, template } : { ...common, template, badge, badgeOptions };
+interface Rendered {
+  svg: string;
+  /** False while a halftone picture is still decoding. */
+  complete: boolean;
 }
 
-function mergeOptions(current: StoredOptions, update: RadialQrUpdate): StoredOptions {
-  const {
-    dotsOptions, cornersSquareOptions, cornersDotOptions, backgroundOptions,
-    qrOptions, imageOptions, badgeOptions, textOptions, ...values
-  } = update;
-  return {
-    ...current, ...values,
-    dotsOptions: { ...current.dotsOptions, ...dotsOptions },
-    cornersSquareOptions: cornersSquareOptions || current.cornersSquareOptions
-      ? { ...current.cornersSquareOptions, ...cornersSquareOptions }
-      : undefined,
-    cornersDotOptions: cornersDotOptions || current.cornersDotOptions
-      ? { ...current.cornersDotOptions, ...cornersDotOptions }
-      : undefined,
-    backgroundOptions: { ...current.backgroundOptions, ...backgroundOptions },
-    qrOptions: { ...current.qrOptions, ...qrOptions },
-    imageOptions: { ...current.imageOptions, ...imageOptions },
-    badgeOptions: { ...current.badgeOptions, ...badgeOptions },
-    textOptions: { ...current.textOptions, ...textOptions },
-  };
+function pictureOf(option: HuamaQrOption): string | undefined {
+  return option.template === 'halftone' ? option.halftoneOption?.image : undefined;
 }
 
-export class RadialQrCode {
-  private options: StoredOptions;
+function isRemote(source: string | null | undefined): source is string {
+  return typeof source === 'string' && source.startsWith('https://');
+}
+
+export class HuamaQr {
+  private option: HuamaQrOption;
   private svg: string;
+  private complete: boolean;
   private element?: SVGSVGElement | HTMLCanvasElement;
   private extension?: SvgExtension;
+  /** Bumped on every change so stale async work can bail out. */
+  private version = 0;
 
-  constructor(options: RadialQrOptions) {
-    this.options = structuredClone(options);
-    this.svg = renderSvg(withTemplate(this.options));
+  constructor(option: HuamaQrOption) {
+    this.option = structuredClone(option);
+    const { svg, complete } = this.render(this.option);
+    this.svg = svg;
+    this.complete = complete;
   }
 
-  append(container: Element): Promise<void> {
-    const { element, ready } = this.createPreview(container.ownerDocument);
+  /** Insert the preview into `container`. Resolves once it shows the finished code. */
+  async append(container: Element): Promise<void> {
+    await this.ready();
+    const version = this.version;
+    const element = await this.createPreview(container.ownerDocument);
     container.appendChild(element);
     this.element?.remove();
     this.element = element;
-    return ready;
+    if (version !== this.version) await this.refreshPreview();
   }
 
-  update(options: RadialQrUpdate): Promise<void> {
-    if ((options.badge !== undefined || options.badgeOptions !== undefined) && options.template !== 'sunflower') {
-      throw new TypeError('Set template to sunflower when updating a corner badge.');
-    }
-    const next = mergeOptions(this.options, structuredClone(options));
-    const svg = this.render(next, this.extension);
-    this.options = next;
-    this.svg = svg;
+  destroy(): void {
+    this.version++;
+    this.element?.remove();
+    this.element = undefined;
+  }
+
+  /**
+   * Change part of the option. Nested option objects merge shallowly and `null` resets one.
+   * Invalid input throws synchronously and keeps the previous code.
+   */
+  update(update: HuamaQrUpdate): Promise<void> {
+    return this.setOption(mergeOption(this.option, structuredClone(update)));
+  }
+
+  /** Replace the whole option, e.g. from a reactive form. */
+  setOption(option: HuamaQrOption): Promise<void> {
+    const next = structuredClone(option);
+    const rendered = this.render(next);
+    this.option = next;
+    this.commit(rendered);
     return this.refreshPreview();
   }
 
+  /** The current SVG. For halftone codes, await `append()`, `update()` or `setOption()` first. */
   toSvg(): string {
     return this.svg;
   }
 
   applyExtension(extension: SvgExtension): Promise<void> {
-    const svg = this.render(this.options, extension);
+    const rendered = this.render(this.option, extension);
     this.extension = extension;
-    this.svg = svg;
+    this.commit(rendered);
     return this.refreshPreview();
   }
 
   deleteExtension(): Promise<void> {
-    const svg = this.render(this.options);
+    const rendered = this.render(this.option, null);
     this.extension = undefined;
-    this.svg = svg;
+    this.commit(rendered);
     return this.refreshPreview();
   }
 
-  async getRawData(extension: FileExtension = 'svg'): Promise<Blob> {
+  async getRawData(extension: FileExtension = 'svg', scale = 1): Promise<Blob> {
     if (extension === 'svg') {
-      const embed = typeof document !== 'undefined' && this.options.imageOptions?.saveAsBlob !== false;
+      const embed = typeof document !== 'undefined' && this.option.logoOption?.saveAsBlob !== false;
       return svgBlob(await this.exportSvg(embed));
     }
-    if (extension !== 'png' && extension !== 'jpeg' && extension !== 'webp') {
-      throw new TypeError('Unsupported file extension.');
-    }
+    if (extension !== 'png') throw new TypeError('Unsupported file extension; use svg or png.');
     if (typeof document === 'undefined') {
-      throw new Error('For raster export on Node.js, import getRawData or renderPng from huama-qr/node.');
+      throw new Error('For PNG export on Node.js, use getRawData() or renderPng() from huama-qr/node.');
     }
-
     const canvas = document.createElement('canvas');
-    await paintCanvas(canvas, await this.exportSvg(true), extension === 'jpeg');
-    return rasterBlob(canvas, extension);
+    await paintCanvas(canvas, await this.exportSvg(true), scale);
+    return pngBlob(canvas);
   }
 
-  async download({ name = 'huama-qr', extension = 'svg' }: DownloadOptions = {}): Promise<void> {
+  async toDataUrl(extension: FileExtension = 'svg', scale = 1): Promise<string> {
+    if (extension === 'svg') {
+      const embed = typeof document !== 'undefined' && this.option.logoOption?.saveAsBlob !== false;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await this.exportSvg(embed))}`;
+    }
+    return blobToDataUrl(await this.getRawData(extension, scale));
+  }
+
+  async download({ name = 'huama-qr', extension = 'svg', scale = 2 }: DownloadOption = {}): Promise<void> {
     if (typeof document === 'undefined') throw new Error('download requires a browser.');
-    const file = await this.getRawData(extension);
+    const file = await this.getRawData(extension, extension === 'svg' ? 1 : scale);
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
-    link.download = `${name}.${extension}`;
+    const suffix = `.${extension}`;
+    link.download = name.toLowerCase().endsWith(suffix) ? name : `${name}${suffix}`;
     link.href = url;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  private render(options: StoredOptions, extension?: SvgExtension): string {
-    const normalized = withTemplate(options);
-    const svg = renderSvg(normalized);
-    if (!extension) return svg;
+  private commit(rendered: Rendered) {
+    this.version++;
+    this.svg = rendered.svg;
+    this.complete = rendered.complete;
+  }
+
+  /** `extension` undefined keeps the current one, null renders without. */
+  private render(option: HuamaQrOption, extension: SvgExtension | null | undefined = this.extension): Rendered {
+    const picture = pictureOf(option);
+    const complete = !picture || Boolean(getDecodedImage(picture));
+    const svg = renderQr(option, 'skip');
+    if (!extension) return { svg, complete };
     const owner = this.element?.ownerDocument ?? globalThis.document;
     if (!owner) throw new Error('SVG extensions require a browser document.');
     const element = parseSvg(owner, svg);
-    extension(element, structuredClone(normalized));
-    return element.outerHTML;
+    extension(element, structuredClone(option));
+    return { svg: element.outerHTML, complete };
+  }
+
+  /** Wait until the current code includes its halftone picture. */
+  private async ready(): Promise<void> {
+    while (!this.complete) {
+      if (typeof document === 'undefined') {
+        throw new Error('Halftone pictures are decoded in the browser; on Node.js use getRawData() from huama-qr/node.');
+      }
+      const version = this.version;
+      await loadImage(pictureOf(this.option)!, decodeImage);
+      if (version === this.version) this.commit(this.render(this.option));
+    }
   }
 
   private async exportSvg(embed: boolean): Promise<string> {
-    const { options, extension, svg } = this;
-    if (!embed || !options.image?.startsWith('https://')) return svg;
-    const image = await embedLogo(options.image, options.imageOptions?.crossOrigin);
-    return this.render({ ...options, image }, extension);
+    await this.ready();
+    const { option, svg } = this;
+    if (!embed || !isRemote(option.image)) return svg;
+    const image = await embedImage(option.image, option.logoOption?.crossOrigin);
+    return this.render({ ...option, image }).svg;
   }
 
-  private createPreview(document: Document) {
-    if (this.options.type !== 'canvas') {
-      return { element: parseSvg(document, this.svg), ready: Promise.resolve() };
-    }
-    const element = document.createElement('canvas');
-    element.setAttribute('role', 'img');
-    element.setAttribute('aria-label', this.options.template === 'square' ? 'Square QR code' : 'Radial QR code');
-    const ready = this.exportSvg(true).then((svg) => paintCanvas(element, svg));
-    return { element, ready };
+  private async createPreview(document: Document): Promise<SVGSVGElement | HTMLCanvasElement> {
+    if (this.option.type !== 'canvas') return parseSvg(document, this.svg);
+    const canvas = document.createElement('canvas');
+    const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+    await paintCanvas(canvas, await this.exportSvg(true), dpr);
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', `${templateOf(this.option)} QR code`);
+    canvas.style.width = `${canvas.width / dpr}px`;
+    canvas.style.height = `${canvas.height / dpr}px`;
+    return canvas;
   }
 
-  private refreshPreview(): Promise<void> {
-    if (!this.element) return Promise.resolve();
-    const { element, ready } = this.createPreview(this.element.ownerDocument);
-    this.element.replaceWith(element);
-    this.element = element;
-    return ready;
+  /** Swap the preview for the current code, keeping the old one until the new one is ready. */
+  private async refreshPreview(): Promise<void> {
+    await this.ready();
+    const element = this.element;
+    if (!element) return;
+    const version = this.version;
+    const next = await this.createPreview(element.ownerDocument);
+    if (version !== this.version || this.element !== element) return;
+    element.replaceWith(next);
+    this.element = next;
   }
 }
 
-export default RadialQrCode;
+/** @deprecated Use {@link HuamaQr}. */
+export const RadialQrCode = HuamaQr;
+/** @deprecated Use {@link HuamaQr}. */
+export type RadialQrCode = HuamaQr;
+
+export default HuamaQr;

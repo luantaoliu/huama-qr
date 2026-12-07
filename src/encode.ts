@@ -87,12 +87,21 @@ function packAlphanumericUrl(url: string) {
   return bits;
 }
 
-export function encodeRadialUrl(url: string) {
-  const parsed = new URL(url);
-  if (!url.startsWith('https://') || !parsed.hostname || parsed.username || parsed.password || /[\s\x00-\x1f\x7f]/.test(url)) {
-    throw new TypeError('Radial QR data must be an HTTPS URL without credentials or raw whitespace.');
+function parseHttps(url: string) {
+  if (typeof url !== 'string' || !url.startsWith('https://')) return undefined;
+  try {
+    return new URL(url);
+  } catch {
+    return undefined;
   }
-  if (url.length > 60) throw new RangeError('The URL exceeds radial QR capacity.');
+}
+
+export function encodeRadialUrl(url: string, reserveBadgeSlot = true) {
+  const parsed = parseHttps(url);
+  if (!parsed?.hostname || parsed.username || parsed.password || /[\s\x00-\x1f\x7f]/.test(url)) {
+    throw new TypeError('Sunflower QR data must be an HTTPS URL without credentials or raw whitespace.');
+  }
+  if (url.length > 60) throw new RangeError('The URL exceeds sunflower QR capacity (60 characters).');
 
   const payload = new TextEncoder().encode(url);
   // UTF-8 ECI (7, 26), byte mode (4), then the one-byte payload length.
@@ -100,7 +109,7 @@ export function encodeRadialUrl(url: string) {
   const bits = byteMode ? undefined : packAlphanumericUrl(url);
   const bitLength = byteMode ? (payload.length + 3) * 8 : (bits?.length ?? Infinity);
   const format = FORMATS.find(({ data }) => bitLength <= data * 8);
-  if (!format) throw new RangeError('The URL exceeds radial QR capacity.');
+  if (!format) throw new RangeError('The URL exceeds sunflower QR capacity.');
 
   const data = new Uint8Array(format.data);
   if (bits) {
@@ -136,6 +145,16 @@ export function encodeRadialUrl(url: string) {
     }
     if (ANCHOR_RAYS.has(ray)) {
       cells[4] = cells[5] = 1;
+    }
+    // When no corner badge is rendered, fill unused steps in the badge sector (rays 42..48)
+    // with deterministic decorative marks without touching any encoded data or anchor bits.
+    if (!reserveBadgeSlot && ray >= 42 && ray <= 48) {
+      const normalPositions = ray % 2 === 0 ? 0x7f80 : 0x7fb0;
+      const unused = normalPositions & ~positions;
+      for (let step = 7; step < STEPS - 1; step++) {
+        if (!(unused & (1 << step))) continue;
+        cells[step] = (((ray * 17 + step * 31) ^ (ray * step)) & 1);
+      }
     }
     cells[15] = cells[14];
     return cells;

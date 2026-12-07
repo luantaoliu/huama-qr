@@ -1,7 +1,7 @@
 {
   "name": "huama-qr",
-  "version": "1.0.0",
-  "description": "TypeScript generator for sunflower and square QR codes with logos and captions",
+  "version": "2.0.0",
+  "description": "TypeScript generator for sunflower, square and halftone picture QR codes with logos and captions",
   "license": "MIT",
   "author": "luantao",
   "repository": {
@@ -12,6 +12,7 @@
     "qrcode",
     "radial",
     "sunflower",
+    "halftone",
     "wechat",
     "svg",
     "typescript"
@@ -57,6 +58,9 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test",
+    "playground": "node playground/serve.mjs",
+    "playground:build": "node playground/serve.mjs --build-only",
+    "examples": "npm run build && node examples/generate-templates.mjs examples",
     "prepack": "npm run build"
   },
   "peerDependencies": {

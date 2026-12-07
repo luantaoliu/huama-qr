@@ -7,5 +7,5 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "type-tests"]
+  "include": ["src", "type-tests", "playground/main.ts"]
 }

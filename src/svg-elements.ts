@@ -26,10 +26,16 @@ export function circle(x: number, y: number, radius: number, fill?: string) {
   return `<circle cx="${x}" cy="${y}" r="${radius}"${fill ? ` fill="${fill}"` : ''}/>`;
 }
 
-function imageOutline(x: number, y: number, size: number, shape: ImageShape) {
-  return shape === 'circle'
-    ? circle(x, y, size / 2)
-    : `<rect x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"/>`;
+function imageOutline(x: number, y: number, size: number, shape: ImageShape, fill?: string) {
+  if (shape === 'circle') return circle(x, y, coordinate(size / 2), fill);
+  const rx = shape === 'rounded' ? ` rx="${coordinate(size * 0.22)}" ry="${coordinate(size * 0.22)}"` : '';
+  const fillAttr = fill ? ` fill="${fill}"` : '';
+  return `<rect x="${coordinate(x - size / 2)}" y="${coordinate(y - size / 2)}" width="${coordinate(size)}" height="${coordinate(size)}"${rx}${fillAttr}/>`;
+}
+
+export interface ImageBorder {
+  width: number;
+  color: string;
 }
 
 export function drawImage(
@@ -40,10 +46,15 @@ export function drawImage(
   clipId: string,
   shape: ImageShape = 'circle',
   crossOrigin?: 'anonymous' | 'use-credentials',
+  border?: ImageBorder,
 ) {
   const credentials = crossOrigin && image.startsWith('https:') ? ` crossorigin="${crossOrigin}"` : '';
+  const frame = border && border.width > 0 && border.color !== 'transparent'
+    ? imageOutline(x, y, size + border.width * 2, shape, border.color)
+    : '';
   return `<defs><clipPath id="${clipId}">${imageOutline(x, y, size, shape)}</clipPath></defs>` +
-    `<image href="${escapeXml(image)}"${credentials} x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/>`;
+    frame +
+    `<image href="${escapeXml(image)}"${credentials} x="${coordinate(x - size / 2)}" y="${coordinate(y - size / 2)}" width="${coordinate(size)}" height="${coordinate(size)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/>`;
 }
 
 export function drawBadge(

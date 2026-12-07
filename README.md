@@ -1,25 +1,33 @@
 # Huama QR · 花码
 
-一个 npm 包，前端可以预览和下载，Node.js 后端可以生成文件或返回给接口。两个入口共用同一套 TypeScript 配置，支持标准方形码和放射状葵花码，导出 SVG、PNG、JPEG、WebP。
+一个 npm 包，前端可以预览和下载，Node.js 后端可以生成文件或返回给接口。两个入口共用同一套 TypeScript 配置，支持三种码：标准码、放射状葵花码、图片半调码，导出 SVG 和 PNG。
 
 ```sh
 npm i huama-qr
 ```
 
-<img src="https://raw.githubusercontent.com/luantaoliu/huama-qr/huama-qr-v1.0.0/examples/templates.png" alt="带中心 Logo 和文字的葵花码与标准方形码" width="696">
+<img src="./examples/templates.png" alt="同一个链接生成的葵花码、标准码和图片码" width="696">
+
+## 三种码类型
+
+配置是按 `template` 区分的联合类型。每种码只接受自己的配置，传错 TypeScript 会直接报错：
+
+| `template` | 内容 | 专属配置 |
+| --- | --- | --- |
+| `'sunflower'`（默认） | 60 字符以内的 HTTPS 链接 | `dotOption.type`（放射状样式）、`badge`、`badgeOption` |
+| `'square'` | 任意文本 | `dotOption.type`（方形样式）、`dotOption.roundSize`、`qrOption` |
+| `'halftone'` | 任意文本 | `halftoneOption`（必填，包含底图）、`qrOption` |
+
+所有类型都支持 `backgroundOption`、`cornerFrameOption` / `cornerCenterOption`（定位角）、中心 Logo（`image`、`logoOption`）和下方文字（`title`、`description`、`textOption`）。
 
 ## 前端预览和下载
 
 适用于 Vue、React 或 Vite 项目。从 `huama-qr` 导入即可，无需 `node:fs` 或 `sharp`。
 
-准备容器和下载按钮：
-
 ```html
 <div id="qr"></div>
 <button id="download" type="button">下载 PNG</button>
 ```
-
-在页面挂载后执行：
 
 ```js
 import HuamaQr from 'huama-qr';
@@ -39,15 +47,49 @@ document.querySelector('#download').addEventListener('click', async () => {
 });
 ```
 
-可用 `update(options)` 实时改配置，`getRawData(extension)` 返回 Blob，`toSvg()` 返回 SVG 字符串。默认用 SVG 预览，设 `type: 'canvas'` 可切换到 Canvas。自定义 SVG 可用 `applyExtension()`，用 `deleteExtension()` 移除。
+| 方法 | 作用 |
+| --- | --- |
+| `update(patch)` | 改部分配置。嵌套配置浅合并，传 `null` 恢复默认（如 `cornerFrameOption: null`）。改专属配置或切换类型时要写 `template`，新类型不支持的配置会被丢弃。 |
+| `setOption(option)` | 整体替换配置，适合绑定响应式表单。 |
+| `getRawData(ext)` / `toDataUrl(ext)` | 返回 Blob / Data URL，`ext` 为 `'svg'` 或 `'png'`。 |
+| `download({ name, extension, scale })` | 下载文件，PNG 默认 2 倍像素。 |
+| `toSvg()` / `destroy()` | 返回 SVG 字符串 / 移除预览。 |
+| `applyExtension(fn)` / `deleteExtension()` | 自定义修改 SVG。 |
+
+默认用 SVG 预览，设 `type: 'canvas'` 可切换到 Canvas。配置无效时 `update` / `setOption` 会同步抛错，并保留上一次的结果。
+
+## 图片码（半调网点）
+
+只有 `template: 'halftone'` 能上传底图。图片会被裁成正方形，再抖动成比码点细 3 倍的网点：每个码点中心的小点保存数据，周围 8 个点显示图片，定位角、校正图形等功能图形保持完整。
+
+```js
+const qr = new HuamaQr({
+  template: 'halftone',
+  data: 'https://example.com/coffee',
+  halftoneOption: {
+    image: 'data:image/jpeg;base64,...', // 必填：PNG / JPEG / WebP
+    shape: 'circle',   // 网点形状：'square'（默认）或 'circle'
+    opacity: 0.8,      // 图片网点的浓度，数据点始终不透明
+    brightness: 1.25,  // 抖动前的亮度，默认 1.25
+    contrast: 1.15,    // 抖动前的对比度，默认 1.15
+  },
+  dotOption: { color: '#1e293b' },          // 所有网点的颜色或渐变
+  qrOption: { typeNumber: 8 },              // 版本越大，网点越细
+});
+await qr.append(document.querySelector('#qr'));
+```
+
+<img src="./examples/halftone.png" alt="方点、圆点和透明背景的图片码" width="750">
+
+图片需要先解码：浏览器里等 `append()` / `update()` / `setOption()` 完成后再调用 `toSvg()`，导出方法会自动等待。图片码默认使用最高容错等级 H。浅色图片更容易扫，可以调低 `opacity` 或调高 `brightness`。
 
 ## Node.js 后端生成
 
-后端从 `huama-qr/node` 导入。SVG 可直接生成；如需 PNG、JPEG 或 WebP，先执行 `npm i sharp`。
+后端从 `huama-qr/node` 导入。SVG 可直接生成；PNG 需要先 `npm i sharp`。
 
 ```js
 import { writeFile } from 'node:fs/promises';
-import { renderSvg, getRawData } from 'huama-qr/node';
+import { getRawData, renderPng, renderSvg } from 'huama-qr/node';
 
 const options = {
   template: 'square',
@@ -56,65 +98,72 @@ const options = {
   margin: 24,
   title: '山岚咖啡',
   description: '扫码查看菜单',
-  textOptions: { titleSize: 52, descriptionSize: 32 },
-  dotsOptions: { type: 'rounded', color: '#17382a', roundSize: true },
-  cornersSquareOptions: { type: 'rounded', color: '#203967' },
-  cornersDotOptions: { type: 'dot', color: '#a0354c' },
+  textOption: { titleSize: 52, descriptionSize: 32 },
+  dotOption: { type: 'rounded', color: '#17382a', roundSize: true },
+  cornerFrameOption: { type: 'rounded', color: '#203967' },
+  cornerCenterOption: { type: 'dot', color: '#a0354c' },
 };
 
 await writeFile('coffee.svg', renderSvg(options));
-await writeFile('coffee.png', await getRawData(options, 'png'));
+await writeFile('coffee.png', await renderPng(options));
 ```
 
-`node:fs` 只负责写文件。接口可以直接返回 `renderSvg()` 得到的字符串，或 `getRawData()` 得到的 Buffer。后端导出位图时，中心 Logo 用 Data URL；渲染中文需要系统有中文字体。
+- `renderSvg()` 同步返回字符串；`getRawData(option, 'svg' | 'png')` 和 `renderPng()` 返回 Buffer。
+- 图片码要先解码底图，请用 `await getRawData(option, 'svg')`，或先 `await loadPicture(option)` 再调 `renderSvg()`。后端的 Logo 和底图都需要是 base64 Data URL。
+- 文字默认按 `textOption.fontFamily` 优先并回退到 macOS / Windows / Linux 系统字体。精简 Linux/Docker 镜像没有中文字体时，可传入字体文件：`renderPng(options, { fontFile: './NotoSansSC-Regular.ttf' })`。
 
-## 三种样式怎么配
+## 背景与透明
 
-以下三张图用同一个网址、Logo 和标题。依次是经典方形、渐变圆角、圆形装饰。
+背景默认白色。`backgroundOption: { color: 'transparent' }` 时，SVG 和 PNG 都保持透明，不会补白底；`backgroundOption.round`（`0`–`1`）给背景加圆角，圆角外也是透明的。透明码放到深色背景上可能扫不出来，请注意码点颜色的对比度。
 
-<img src="https://raw.githubusercontent.com/luantaoliu/huama-qr/huama-qr-v1.0.0/examples/styling.png" alt="从左到右是经典方形、渐变圆角和圆形装饰" width="800">
+## 样式
 
-| 效果 | 主要参数 |
-| --- | --- |
-| 经典方形 | `dotsOptions.type: 'square'` |
-| 渐变圆角 | `dotsOptions.type: 'rounded'` 和 `dotsOptions.gradient`。定位角用 `cornersSquareOptions`、`cornersDotOptions` 分别配置。 |
-| 圆形装饰 | `shape: 'circle'` 和 `dotsOptions.type: 'dots'`。图中的中心仍为标准方形码。 |
-
-完整参数和 Logo 在 [示例脚本](https://github.com/luantaoliu/huama-qr/blob/huama-qr-v1.0.0/examples/generate-templates.mjs) 中。在仓库根目录运行 `npm ci && npm run build && node examples/generate-templates.mjs`，会在 `qr-output/` 生成三套 SVG、PNG 和一张对比图。
-
-## 常用配置
+<img src="./examples/styling.png" alt="经典方形和渐变圆角" width="532">
 
 | 用途 | 配置 |
 | --- | --- |
-| 模板和载荷 | `template: 'sunflower' \| 'square'`。葵花码默认启用，`data` 为 HTTPS 链接。方形码也可编码普通文字。 |
-| 尺寸与形状 | `size`、`width`、`height`、`margin`。标准码可用 `shape: 'circle'` 加圆形装饰。 |
-| 点阵 | `dotsOptions.type` 支持 `classic`、`dots`、`blocks`、`dashes`、`square`、`rounded`、`extra-rounded`、`classy`、`classy-rounded`。标准码可开启 `roundSize` 对齐像素。 |
-| 定位角与配色 | `cornersSquareOptions` 控制外框，`cornersDotOptions` 控制中心点。两者与 `dotsOptions`、`backgroundOptions` 都支持 `color` 或 `gradient`。渐变可选 `linear`、`radial`，设置 `colorStops`，线性旋转用弧度。 |
-| 中心 Logo | `image` 接受 PNG、JPEG、WebP Data URL 或支持跨域访问的 HTTPS 图片。`imageOptions` 可调尺寸、裁切形状、边距、遮点和嵌入方式。 |
-| 文字 | `title`、`description` 放在码下方，`textOptions` 可分别调字号、颜色和字体。 |
-| 标准码编码 | `qrOptions` 可指定版本 `typeNumber`、编码 `mode` 和纠错等级 `errorCorrectionLevel`。 |
+| 风格预设 | 每种码有自己的预设：标准码 `classic`、`coffee`、`matcha`、`ocean`、`drawing`；葵花码 `classic`、`gold`、`matcha`；图片码 `classic`、`ocean`。写法 `{ template: 'square', preset: 'matcha', ... }`，具体字段仍可覆盖。预设都不设背景，所以默认白底。也导出 `QR_PRESETS` 与 `applyPreset()`。 |
+| 尺寸与边距 | `size`、`width`、`height`、`margin`（设 `margin: 0` 可铺满）。 |
+| 标准码点阵 | `dotOption.type`：`square`、`rounded`、`extra-rounded`、`classy`、`classy-rounded`、`dots`、`dashes`、`drawing`。`roundSize: true` 让码点对齐整像素。 |
+| 葵花码点阵 | `dotOption.type`：`classic`、`dots`、`blocks`、`dashes`、`classy`、`classy-rounded`、`drawing`。 |
+| 定位角 | `cornerFrameOption` 控制外框，`cornerCenterOption` 控制中心点，`type` 可选 `square`、`rounded`、`extra-rounded`、`classy`、`classy-rounded`、`dot`。 |
+| 颜色 | `dotOption`、定位角和 `backgroundOption` 都支持 `color` 或 `gradient`（`linear` / `radial`，`colorStops`，线性旋转用弧度）。 |
+| 中心 Logo | `image` 接受 PNG、JPEG、WebP Data URL 或支持跨域的 HTTPS 图片。`logoOption` 可调 `size`、`shape`（`circle` / `square` / `rounded`）、外圈 `borderWidth` / `borderColor`（默认白色外圈，设 `0` 关闭）、`margin`、`hideBackgroundDots` 和嵌入方式。 |
+| 文字 | `title`、`description` 放在码下方，`textOption` 可调字号、颜色、字体、上间距（`marginTop`，可为负）和标题描述间距（`gap`）。 |
+| 标准码编码 | 标准码和图片码可用 `qrOption` 指定版本 `typeNumber`、编码 `mode` 和纠错等级 `errorCorrectionLevel`。`wifiPayload()`、`vcardPayload()`、`telPayload()`、`smsPayload()`、`mailtoPayload()` 可生成对应内容。 |
 
-<img src="https://raw.githubusercontent.com/luantaoliu/huama-qr/huama-qr-v1.0.0/examples/styles.png" alt="经典放射线、圆点、方块和短划" width="988">
+<img src="./examples/styles.png" alt="葵花码的放射线、圆点、方格和短划样式" width="988">
 
 ### 葵花码右下角图标
 
-`badge: false` 默认关闭，`badge: true` 使用内置链接图标，也可传自己的图片 Data URL。用 `badgeOptions.size` 调整图标比例。更新时显式指定 `template: 'sunflower'`，方形码传入角标配置会触发 TypeScript 错误。
+`badge: false` 默认关闭，`badge: true` 使用内置链接图标，也可传自己的图片 Data URL。用 `badgeOption.size` 调整图标比例。更新时写明 `template: 'sunflower'`：
 
 ```js
 await qr.update({ template: 'sunflower', badge: true });
 ```
 
-<img src="https://raw.githubusercontent.com/luantaoliu/huama-qr/huama-qr-v1.0.0/examples/badges.png" alt="葵花码无图标、内置图标和自定义图标" width="750">
+<img src="./examples/badges.png" alt="葵花码无图标、内置图标和自定义图标" width="750">
 
 网页优先用 SVG。需要 PNG 时，可以按展示宽度的 2 倍导出，例如 360px 展示用 720px PNG。葵花链接码需要支持该格式的扫码器。微信官方小程序码由微信接口签发。
+
+## 从 1.x 升级
+
+- 导出格式只保留 `svg` 和 `png`，移除了 JPEG / WebP（`renderJpeg`、`renderWebp`）。
+- 图片码必须提供 `halftoneOption.image`，网点由库自己生成；`ditherImageToHalftone` 已移除。
+- 点阵样式按类型区分：标准码不再接受 `classic` / `blocks`（用 `square`），葵花码不再接受 `rounded` / `extra-rounded` / `square`（用 `classic` / `blocks`）。定位角只接受上面列出的 6 种样式。
+- 预设按类型划分，`sunflower-gold` 改名为葵花码的 `gold`，`halftone` 改为图片码的 `ocean`，并且预设不再设置背景色。`applyPreset(option)` 现在接收整个配置。
+- `qrOption` 只用于标准码和图片码；`logoOption.imageSize` 改用 `size`。
+- 类名改为 `HuamaQr`，类型 `RadialQrOption` 改为 `HuamaQrOption`（旧名仍可用，已标记弃用）。
+- 切换类型时，新类型不支持的配置会被丢弃，不会再保留下来。
 
 ## 本地开发
 
 ```sh
 npm ci
-npm run build
 npm run typecheck
 npm test
+npm run playground   # http://localhost:4173
+npm run examples     # 重新生成 examples/ 里的图片
 ```
 
 API 参考 [qr-code-styling 文档](https://github.com/kozakdenys/qr-code-styling)。标准码编码使用 [node-qrcode](https://github.com/soldair/node-qrcode)。葵花码源自 Jiawei 门店码，并参考 [kuima-generator](https://github.com/AnglerS888/kuima-generator) 和[腾讯的设计说明](https://developer.cloud.tencent.com/article/1005027)。
