@@ -173,9 +173,9 @@ test('renders a rectangular gradient card with independent finder styles and sta
   const options = {
     template: 'square', data: '1234567890', width: 480, height: 330, margin: 12,
     title: 'Scan this code',
-    qrOption: { mode: 'Numeric', typeNumber: 3, errorCorrectionLevel: 'Q' },
+    qrOption: { mode: 'Numeric', density: 3, tolerance: 'Q' },
     dotOption: {
-      type: 'rounded', roundSize: true,
+      type: 'rounded', snapPixels: true,
       gradient: { type: 'linear', rotation: Math.PI / 4, colorStops: [
         { offset: 0, color: '#142d29' }, { offset: 1, color: '#152a56' },
       ] },
@@ -243,7 +243,7 @@ test('rounds the origin and keeps adjoining curved QR modules free of seams', as
   assert.ok(darkGroup);
 
   const png = await renderPng({
-    data, width, height, margin, template: 'square', dotOption: { type: 'classy-rounded', roundSize: true },
+    data, width, height, margin, template: 'square', dotOption: { type: 'classy-rounded', snapPixels: true },
   });
   const { data: pixels, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const [row, column] = darkGroup;

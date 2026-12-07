@@ -59,7 +59,7 @@ export interface SquareDotOption extends PaintOption {
   /** Defaults to `square`. */
   type?: SquareDotStyle;
   /** Snap modules to whole output pixels when there is room. */
-  roundSize?: boolean;
+  snapPixels?: boolean;
 }
 
 export interface SunflowerDotOption extends PaintOption {
@@ -86,11 +86,11 @@ export interface HalftoneOption {
 
 /** Standard QR encoding (square and halftone templates). */
 export interface QrEncodingOption {
-  /** QR version from 1 to 40. Zero or undefined selects the smallest that fits. */
-  typeNumber?: number;
+  /** QR grid density (version 1 to 40). Zero or undefined selects the smallest that fits. */
+  density?: number;
   mode?: 'Numeric' | 'Alphanumeric' | 'Byte' | 'Kanji';
-  /** Defaults to H for halftone codes and codes with a logo, otherwise M. */
-  errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
+  /** Damage/logo tolerance level. Defaults to H for halftone codes and codes with a logo, otherwise M. */
+  tolerance?: 'L' | 'M' | 'Q' | 'H';
 }
 
 export interface LogoOption {
@@ -108,7 +108,7 @@ export interface LogoOption {
   /** Credentials policy when the browser embeds a remote logo. */
   crossOrigin?: 'anonymous' | 'use-credentials';
   /** Embed a remote logo in browser SVG exports. Defaults to true. */
-  saveAsBlob?: boolean;
+  embed?: boolean;
 }
 
 export interface BadgeOption {

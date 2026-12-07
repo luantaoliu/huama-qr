@@ -1,6 +1,6 @@
 {
   "name": "huama-qr",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "TypeScript generator for sunflower, square and halftone picture QR codes with logos and captions",
   "license": "MIT",
   "author": "luantao",

@@ -2350,7 +2350,7 @@ var QR_PRESETS = {
       label: "\u7ECF\u5178\u9ED1\u767D",
       style: {
         margin: 20,
-        dotOption: { type: "square", color: "#171717", roundSize: true },
+        dotOption: { type: "square", color: "#171717", snapPixels: true },
         backgroundOption: { round: 0.06 },
         textOption: { titleColor: "#171717", descriptionColor: "#525252" }
       }
@@ -2359,7 +2359,7 @@ var QR_PRESETS = {
       label: "\u68D5\u5496",
       style: {
         margin: 24,
-        dotOption: { type: "rounded", roundSize: true, gradient: linear(Math.PI / 4, "#3b2417", "#7c4a2d") },
+        dotOption: { type: "rounded", snapPixels: true, gradient: linear(Math.PI / 4, "#3b2417", "#7c4a2d") },
         cornerFrameOption: { type: "extra-rounded", color: "#3b2417" },
         cornerCenterOption: { type: "dot", color: "#9a5b32" },
         backgroundOption: { round: 0.1 },
@@ -2371,7 +2371,7 @@ var QR_PRESETS = {
       label: "\u62B9\u8336\u7EFF",
       style: {
         margin: 24,
-        dotOption: { type: "classy-rounded", roundSize: true, gradient: linear(Math.PI / 3, "#153e32", "#2b6149") },
+        dotOption: { type: "classy-rounded", snapPixels: true, gradient: linear(Math.PI / 3, "#153e32", "#2b6149") },
         cornerFrameOption: { type: "rounded", color: "#163c34" },
         cornerCenterOption: { type: "rounded", color: "#426b48" },
         backgroundOption: { round: 0.1 },
@@ -2383,7 +2383,7 @@ var QR_PRESETS = {
       label: "\u6D77\u84DD",
       style: {
         margin: 24,
-        dotOption: { type: "rounded", roundSize: true, gradient: linear(Math.PI / 4, "#0f2f54", "#1d6fa5") },
+        dotOption: { type: "rounded", snapPixels: true, gradient: linear(Math.PI / 4, "#0f2f54", "#1d6fa5") },
         cornerFrameOption: { type: "extra-rounded", color: "#0f2f54" },
         cornerCenterOption: { type: "dot", color: "#0284c7" },
         backgroundOption: { round: 0.12 },
@@ -2660,24 +2660,24 @@ var MODES = {
   Byte: "byte",
   Kanji: "kanji"
 };
-function encodeSquare(data, option, defaultLevel) {
+function encodeSquare(data, option, defaultTolerance) {
   if (typeof data !== "string" || !data.trim()) {
     throw new TypeError("QR data must be non-empty text.");
   }
-  const { typeNumber = 0, mode, errorCorrectionLevel = defaultLevel } = option;
-  if (!Number.isInteger(typeNumber) || typeNumber < 0 || typeNumber > 40) {
-    throw new RangeError("qrOption.typeNumber must be an integer from 0 to 40.");
+  const { density = 0, mode, tolerance = defaultTolerance } = option;
+  if (!Number.isInteger(density) || density < 0 || density > 40) {
+    throw new RangeError("qrOption.density must be an integer from 0 to 40.");
   }
-  if (!["L", "M", "Q", "H"].includes(errorCorrectionLevel)) {
-    throw new TypeError("Unknown QR error correction level.");
+  if (!["L", "M", "Q", "H"].includes(tolerance)) {
+    throw new TypeError("Unknown QR tolerance level.");
   }
   if (mode !== void 0 && !Object.hasOwn(MODES, mode)) {
     throw new TypeError("Unknown QR encoding mode.");
   }
   const input = mode ? [{ data, mode: MODES[mode] }] : data;
   const encoded = import_qrcode.default.create(input, {
-    version: typeNumber || void 0,
-    errorCorrectionLevel,
+    version: density || void 0,
+    errorCorrectionLevel: tolerance,
     toSJISFunc: mode === "Kanji" ? import_to_sjis.default : void 0
   });
   if (mode && encoded.segments.some((segment) => segment.mode.id !== mode)) {
@@ -2869,7 +2869,7 @@ function drawSquare(option, foreground, id, area, logo) {
   const { data, qrOption = {}, dotOption = {}, cornerFrameOption, cornerCenterOption } = option;
   const style = dotOption.type ?? "square";
   const modules = encodeSquare(data, qrOption, logo ? "H" : "M");
-  const grid = moduleGrid(modules.size, area, Boolean(dotOption.roundSize), logo);
+  const grid = moduleGrid(modules.size, area, Boolean(dotOption.snapPixels), logo);
   const drawingFinders = style === "drawing" && !cornerFrameOption && !cornerCenterOption;
   const paint = resolvePaint(dotOption, foreground, `${id}-dots`, {
     x: 0,
@@ -3432,11 +3432,11 @@ function retarget(option, from, to) {
     if (!templates.includes(to)) delete next[key2];
   }
   if (option.dotOption) {
-    const { type, roundSize, ...paint } = option.dotOption;
+    const { type, snapPixels, ...paint } = option.dotOption;
     next.dotOption = {
       ...paint,
       ...typeof type === "string" && DOT_STYLES[to].includes(type) ? { type } : {},
-      ...to === "square" && roundSize !== void 0 ? { roundSize } : {}
+      ...to === "square" && snapPixels !== void 0 ? { snapPixels } : {}
     };
   }
   return next;
@@ -3521,7 +3521,7 @@ var HuamaQr = class {
   }
   async getRawData(extension = "svg", scale = 1) {
     if (extension === "svg") {
-      const embed = typeof document !== "undefined" && this.option.logoOption?.saveAsBlob !== false;
+      const embed = typeof document !== "undefined" && this.option.logoOption?.embed !== false;
       return svgBlob(await this.exportSvg(embed));
     }
     if (extension !== "png") throw new TypeError("Unsupported file extension; use svg or png.");
@@ -3534,7 +3534,7 @@ var HuamaQr = class {
   }
   async toDataUrl(extension = "svg", scale = 1) {
     if (extension === "svg") {
-      const embed = typeof document !== "undefined" && this.option.logoOption?.saveAsBlob !== false;
+      const embed = typeof document !== "undefined" && this.option.logoOption?.embed !== false;
       return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await this.exportSvg(embed))}`;
     }
     return blobToDataUrl(await this.getRawData(extension, scale));
@@ -3743,8 +3743,8 @@ function buildOption() {
       return {
         template: "square",
         ...common,
-        dotOption: { ...dotPaint(), type: state.square.style, roundSize: true },
-        qrOption: level ? { errorCorrectionLevel: level } : void 0
+        dotOption: { ...dotPaint(), type: state.square.style, snapPixels: true },
+        qrOption: level ? { tolerance: level } : void 0
       };
     case "sunflower": {
       const { badge, badgeImage, style } = state.sunflower;
@@ -3761,7 +3761,7 @@ function buildOption() {
         template: "halftone",
         ...common,
         dotOption: dotPaint(),
-        qrOption: level || version ? { errorCorrectionLevel: level, typeNumber: version || void 0 } : void 0,
+        qrOption: level || version ? { tolerance: level, density: version || void 0 } : void 0,
         halftoneOption: { image, shape, opacity, brightness, contrast }
       };
     }

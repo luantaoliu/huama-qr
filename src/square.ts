@@ -96,7 +96,7 @@ export function drawSquare(
   const { data, qrOption = {}, dotOption = {}, cornerFrameOption, cornerCenterOption } = option;
   const style = dotOption.type ?? 'square';
   const modules = encodeSquare(data, qrOption, logo ? 'H' : 'M');
-  const grid = moduleGrid(modules.size, area, Boolean(dotOption.roundSize), logo);
+  const grid = moduleGrid(modules.size, area, Boolean(dotOption.snapPixels), logo);
   const drawingFinders = style === 'drawing' && !cornerFrameOption && !cornerCenterOption;
   const paint = resolvePaint(dotOption, foreground, `${id}-dots`, {
     x: 0, y: 0, width: modules.size, height: modules.size,

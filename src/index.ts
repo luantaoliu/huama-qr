@@ -103,7 +103,7 @@ export class HuamaQr {
 
   async getRawData(extension: FileExtension = 'svg', scale = 1): Promise<Blob> {
     if (extension === 'svg') {
-      const embed = typeof document !== 'undefined' && this.option.logoOption?.saveAsBlob !== false;
+      const embed = typeof document !== 'undefined' && this.option.logoOption?.embed !== false;
       return svgBlob(await this.exportSvg(embed));
     }
     if (extension !== 'png') throw new TypeError('Unsupported file extension; use svg or png.');
@@ -117,7 +117,7 @@ export class HuamaQr {
 
   async toDataUrl(extension: FileExtension = 'svg', scale = 1): Promise<string> {
     if (extension === 'svg') {
-      const embed = typeof document !== 'undefined' && this.option.logoOption?.saveAsBlob !== false;
+      const embed = typeof document !== 'undefined' && this.option.logoOption?.embed !== false;
       return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await this.exportSvg(embed))}`;
     }
     return blobToDataUrl(await this.getRawData(extension, scale));

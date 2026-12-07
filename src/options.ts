@@ -26,11 +26,11 @@ function retarget(option: Fields, from: QrTemplate, to: QrTemplate): Fields {
     if (!templates.includes(to)) delete next[key];
   }
   if (option.dotOption) {
-    const { type, roundSize, ...paint } = option.dotOption as Fields;
+    const { type, snapPixels, ...paint } = option.dotOption as Fields;
     next.dotOption = {
       ...paint,
       ...(typeof type === 'string' && DOT_STYLES[to].includes(type) ? { type } : {}),
-      ...(to === 'square' && roundSize !== undefined ? { roundSize } : {}),
+      ...(to === 'square' && snapPixels !== undefined ? { snapPixels } : {}),
     };
   }
   return next;

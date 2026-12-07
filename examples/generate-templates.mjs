@@ -46,7 +46,7 @@ const sheets = {
   // Three templates, same content.
   templates: [
     { ...caption, template: 'sunflower', data, description: '葵花码', image: logo, dotOption: { type: 'classic', ...green } },
-    { ...caption, template: 'square', data, description: '标准码', image: logo, dotOption: { type: 'square', roundSize: true, ...green } },
+    { ...caption, template: 'square', data, description: '标准码', image: logo, dotOption: { type: 'square', snapPixels: true, ...green } },
     {
       ...caption, template: 'halftone', data, description: '图片码', dotOption: green,
       halftoneOption: { image: picture },
@@ -54,12 +54,12 @@ const sheets = {
   ],
   // Square code styling.
   styling: [
-    { ...caption, template: 'square', data, description: '经典方形', image: logo, logoOption: { size: 0.2 }, dotOption: { type: 'square', roundSize: true, ...green } },
+    { ...caption, template: 'square', data, description: '经典方形', image: logo, logoOption: { size: 0.2 }, dotOption: { type: 'square', snapPixels: true, ...green } },
     {
       ...caption, template: 'square', data, description: '渐变圆角', image: logo, logoOption: { size: 0.2 },
       dotOption: {
         type: 'rounded',
-        roundSize: true,
+        snapPixels: true,
         gradient: {
           type: 'linear',
           rotation: Math.PI / 3,

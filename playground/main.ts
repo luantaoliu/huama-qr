@@ -20,7 +20,7 @@ import HuamaQr, {
 // State: everything the form edits. `buildOption()` turns it into a typed option.
 // ---------------------------------------------------------------------------
 
-type Level = '' | NonNullable<QrEncodingOption['errorCorrectionLevel']>;
+type Level = '' | NonNullable<QrEncodingOption['tolerance']>;
 
 interface StyleState {
   margin: number;
@@ -203,8 +203,8 @@ function buildOption(): HuamaQrOption {
       return {
         template: 'square',
         ...common,
-        dotOption: { ...dotPaint(), type: state.square.style, roundSize: true },
-        qrOption: level ? { errorCorrectionLevel: level } : undefined,
+        dotOption: { ...dotPaint(), type: state.square.style, snapPixels: true },
+        qrOption: level ? { tolerance: level } : undefined,
       };
     case 'sunflower': {
       const { badge, badgeImage, style } = state.sunflower;
@@ -221,7 +221,7 @@ function buildOption(): HuamaQrOption {
         template: 'halftone',
         ...common,
         dotOption: dotPaint(),
-        qrOption: level || version ? { errorCorrectionLevel: level, typeNumber: version || undefined } : undefined,
+        qrOption: level || version ? { tolerance: level, density: version || undefined } : undefined,
         halftoneOption: { image, shape, opacity, brightness, contrast },
       };
     }

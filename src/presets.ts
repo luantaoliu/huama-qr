@@ -43,7 +43,7 @@ export const QR_PRESETS: Readonly<QrPresets> = {
       label: '经典黑白',
       style: {
         margin: 20,
-        dotOption: { type: 'square', color: '#171717', roundSize: true },
+        dotOption: { type: 'square', color: '#171717', snapPixels: true },
         backgroundOption: { round: 0.06 },
         textOption: { titleColor: '#171717', descriptionColor: '#525252' },
       },
@@ -52,7 +52,7 @@ export const QR_PRESETS: Readonly<QrPresets> = {
       label: '棕咖',
       style: {
         margin: 24,
-        dotOption: { type: 'rounded', roundSize: true, gradient: linear(Math.PI / 4, '#3b2417', '#7c4a2d') },
+        dotOption: { type: 'rounded', snapPixels: true, gradient: linear(Math.PI / 4, '#3b2417', '#7c4a2d') },
         cornerFrameOption: { type: 'extra-rounded', color: '#3b2417' },
         cornerCenterOption: { type: 'dot', color: '#9a5b32' },
         backgroundOption: { round: 0.1 },
@@ -64,7 +64,7 @@ export const QR_PRESETS: Readonly<QrPresets> = {
       label: '抹茶绿',
       style: {
         margin: 24,
-        dotOption: { type: 'classy-rounded', roundSize: true, gradient: linear(Math.PI / 3, '#153e32', '#2b6149') },
+        dotOption: { type: 'classy-rounded', snapPixels: true, gradient: linear(Math.PI / 3, '#153e32', '#2b6149') },
         cornerFrameOption: { type: 'rounded', color: '#163c34' },
         cornerCenterOption: { type: 'rounded', color: '#426b48' },
         backgroundOption: { round: 0.1 },
@@ -76,7 +76,7 @@ export const QR_PRESETS: Readonly<QrPresets> = {
       label: '海蓝',
       style: {
         margin: 24,
-        dotOption: { type: 'rounded', roundSize: true, gradient: linear(Math.PI / 4, '#0f2f54', '#1d6fa5') },
+        dotOption: { type: 'rounded', snapPixels: true, gradient: linear(Math.PI / 4, '#0f2f54', '#1d6fa5') },
         cornerFrameOption: { type: 'extra-rounded', color: '#0f2f54' },
         cornerCenterOption: { type: 'dot', color: '#0284c7' },
         backgroundOption: { round: 0.12 },

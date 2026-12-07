@@ -17,7 +17,7 @@ npm i huama-qr
 | `template`            | 内容                     | 专属配置                                                        |
 | --------------------- | ------------------------ | --------------------------------------------------------------- |
 | `'sunflower'`（默认） | 60 字符以内的 HTTPS 链接 | `dotOption.type`（放射状样式）、`badge`、`badgeOption`          |
-| `'square'`            | 任意文本                 | `dotOption.type`（方形样式）、`dotOption.roundSize`、`qrOption` |
+| `'square'`            | 任意文本                 | `dotOption.type`（方形样式）、`dotOption.snapPixels`、`qrOption` |
 | `'halftone'`          | 任意文本                 | `halftoneOption`（必填，包含底图）、`qrOption`                  |
 
 所有类型都支持 `backgroundOption`、`cornerFrameOption` / `cornerCenterOption`（定位角）、中心 Logo（`image`、`logoOption`）和下方文字（`title`、`description`、`textOption`）。
@@ -75,7 +75,7 @@ const qr = new HuamaQr({
     contrast: 1.15,    // 抖动前的对比度，默认 1.15
   },
   dotOption: { color: '#1e293b' },          // 所有网点的颜色或渐变
-  qrOption: { typeNumber: 8 },              // 版本越大，网点越细
+  qrOption: { density: 8 },              // 密度越大，网点越细
 });
 await qr.append(document.querySelector('#qr'));
 ```
@@ -100,7 +100,7 @@ const options = {
   title: '山岚咖啡',
   description: '扫码查看菜单',
   textOption: { titleSize: 52, descriptionSize: 32 },
-  dotOption: { type: 'rounded', color: '#17382a', roundSize: true },
+  dotOption: { type: 'rounded', color: '#17382a', snapPixels: true },
   cornerFrameOption: { type: 'rounded', color: '#203967' },
   cornerCenterOption: { type: 'dot', color: '#a0354c' },
 };
@@ -125,13 +125,13 @@ await writeFile('coffee.png', await renderPng(options));
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 风格预设   | 每种码有自己的预设：标准码 `classic`、`coffee`、`matcha`、`ocean`、`drawing`；葵花码 `classic`、`gold`、`matcha`；图片码 `classic`、`ocean`。写法 `{ template: 'square', preset: 'matcha', ... }`，具体字段仍可覆盖。预设都不设背景，所以默认白底。也导出 `QR_PRESETS` 与 `applyPreset()`。 |
 | 尺寸与边距 | `size`、`width`、`height`、`margin`（设 `margin: 0` 可铺满）。                                                                                                                                                                                                                              |
-| 标准码点阵 | `dotOption.type`：`square`、`rounded`、`extra-rounded`、`classy`、`classy-rounded`、`dots`、`dashes`、`drawing`。`roundSize: true` 让码点对齐整像素。                                                                                                                                       |
+| 标准码点阵 | `dotOption.type`：`square`、`rounded`、`extra-rounded`、`classy`、`classy-rounded`、`dots`、`dashes`、`drawing`。`snapPixels: true` 让码点对齐整像素。                                                                                                                                       |
 | 葵花码点阵 | `dotOption.type`：`classic`、`dots`、`blocks`、`dashes`、`classy`、`classy-rounded`、`drawing`。                                                                                                                                                                                            |
 | 定位角     | `cornerFrameOption` 控制外框，`cornerCenterOption` 控制中心点，`type` 可选 `square`、`rounded`、`extra-rounded`、`classy`、`classy-rounded`、`dot`。                                                                                                                                        |
 | 颜色       | `dotOption`、定位角和 `backgroundOption` 都支持 `color` 或 `gradient`（`linear` / `radial`，`colorStops`，线性旋转用弧度）。                                                                                                                                                                |
 | 中心 Logo  | `image` 接受 PNG、JPEG、WebP Data URL 或支持跨域的 HTTPS 图片。`logoOption` 可调 `size`、`shape`（`circle` / `square` / `rounded`）、外圈 `borderWidth` / `borderColor`（默认白色外圈，设 `0` 关闭）、`margin`、`hideBackgroundDots` 和嵌入方式。                                           |
 | 文字       | `title`、`description` 放在码下方，`textOption` 可调字号、颜色、字体、上间距（`marginTop`，可为负）和标题描述间距（`gap`）。                                                                                                                                                                |
-| 标准码编码 | 标准码和图片码可用 `qrOption` 指定版本 `typeNumber`、编码 `mode` 和纠错等级 `errorCorrectionLevel`。`wifiPayload()`、`vcardPayload()`、`telPayload()`、`smsPayload()`、`mailtoPayload()` 可生成对应内容。                                                                                   |
+| 标准码编码 | 标准码和图片码可用 `qrOption` 指定网格密度 `density`（`1`–`40`，`0` 自动）、编码 `mode` 和容错度 `tolerance`（`'L' \| 'M' \| 'Q' \| 'H'`）。`wifiPayload()`、`vcardPayload()`、`telPayload()`、`smsPayload()`、`mailtoPayload()` 可生成对应内容。                                                                                   |
 
 <img src="./examples/styles.png" alt="葵花码的放射线、圆点、方格和短划样式" width="988">
 
